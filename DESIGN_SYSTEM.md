@@ -1,6 +1,6 @@
 # CEP Crimson Editorial
 
-`giaodien.png` là tham chiếu trực quan cho giao diện CEP. Trang chủ dùng ảnh lớn, bố cục cắt chéo và lời dẫn ngắn. Danh sách trường ưu tiên tra cứu. Trang chi tiết ưu tiên tiêu đề, tab và nội dung theo cấu trúc.
+Ảnh đính kèm yêu cầu Homepage V2 là tham chiếu hiện tại cho bố cục Trang chủ. Hero giữ ảnh, kiểu chữ và bố cục cắt chéo của Crimson Editorial. Danh sách trường ưu tiên tra cứu. Trang chi tiết ưu tiên nội dung theo cấu trúc.
 
 ## Màu và kiểu chữ
 
@@ -18,7 +18,8 @@
 
 ## Bố cục và tương tác
 
-- Trang chủ bố trí hero, tìm kiếm nhanh, khối Học bổng và Ngành học, danh sách trường nổi bật, thành phố và bốn khối tài nguyên. Các liên kết cũ như `#hoc-bong` và `#cam-nang` mở nội dung tương ứng qua fragment.
-- Dùng CSS riêng của trang chủ cho số biên tập, ảnh cắt chéo và chuyển động nhẹ. Trên điện thoại chuyển sang cột, ưu tiên nhãn rõ và kích thước nút đủ chạm. Tôn trọng `prefers-reduced-motion`.
+- University Wiki gom banner, chọn hệ đào tạo, tìm kiếm và trường nổi bật. Hệ, thành phố và ngành dùng các tham số `degree`, `city` và `major` của danh sách trường. Liên kết Học bổng dẫn tới bộ lọc nâng cao. Các fragment liên quan tới tài nguyên vẫn mở đúng nội dung.
+- CEP Learning dùng chung khối giới thiệu ở Trang chủ và bản xem trước tại `/<locale>/learning/`. Trang chủ có bốn lối tắt Cẩm nang, Hành trình, Tư vấn và Cộng đồng. Trên điện thoại, các khối tự xuống hàng và tôn trọng `prefers-reduced-motion`.
+- Ba token `--elevation-1`, `--elevation-2` và `--elevation-3` phân lớp lần lượt cho thẻ thông thường, University Wiki và Learning, thanh tìm kiếm và CTA. Các token có giá trị cho cả nền sáng và tối.
 - Dùng token chung cho filter, thẻ trường, tiêu đề, tab, phân trang, bảng và hộp thoại. Giữ nhãn và thứ tự điều hướng bàn phím khi thay đổi bố cục.
-- Ảnh ImageGen nằm trong `public/images/editorial/` gồm sinh viên trong khuôn viên, học liệu, thư viện và cảnh minh họa Bắc Kinh, Thượng Hải, Hàng Châu. Khối cộng đồng dùng ảnh Long Long gốc trong `public/branding/`. Giấy phép font đi kèm trong `public/fonts/`.
+- Trang chủ dùng lại ảnh sinh viên ở hero và ảnh campus có sẵn. `learning-student.webp` là ảnh minh họa học viên đeo tai nghe ghi chép trong thư viện, tạo bằng ImageGen. Nội dung Cộng đồng dùng ảnh Long Long gốc. Giấy phép font nằm trong `public/fonts/`.

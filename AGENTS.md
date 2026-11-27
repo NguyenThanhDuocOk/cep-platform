@@ -1,6 +1,6 @@
 # Quy tắc phát triển CEP
 
-- Mốc hiện tại là V0.1 Frontend First, Study Abroad First. Hướng giao diện được duyệt là CEP Crimson Editorial theo `giaodien.png`. Xem `DESIGN_SYSTEM.md` và `PROGRESS.md` trước khi thay đổi Trang chủ, Danh sách trường hoặc Chi tiết trường.
+- Mốc hiện tại là V0.1 Frontend First, Study Abroad First. Dùng CEP Crimson Editorial và bố cục Homepage V2. Xem `DESIGN_SYSTEM.md` và `PROGRESS.md` trước khi đổi giao diện.
 - Ưu tiên tài liệu nghiệp vụ CEP cho nội dung và ảnh tham chiếu cho cấu trúc tương tác. Tuân thủ phạm vi mà Project Lead yêu cầu ở phiên hiện tại. Giữ nguyên tài nguyên mascot Long Long trong `public/branding/long-long.jpg`.
 - Dùng Next.js App Router, TypeScript strict, next-intl, next-themes, Tailwind và Lucide. Định tuyến `/vi/`, `/en/`, `/zh-cn/` bằng đoạn `[locale]`. Giữ page files tập trung vào điều phối và metadata.
 - Đặt token dùng chung trong `src/app/globals.css` và bố cục biên tập của trang chủ trong `src/features/home/home-editorial.css`. Tái sử dụng Master Layout, form tìm kiếm, thẻ trường, lưới, tiêu đề section và dialog. Kiểm tra bàn phím, focus, trạng thái rỗng, reduced motion và hiển thị trên điện thoại.

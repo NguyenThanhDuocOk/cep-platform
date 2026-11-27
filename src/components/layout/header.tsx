@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -24,23 +24,15 @@ export function Header() {
   const { setTheme, resolvedTheme } = useTheme();
   const { openPreview } = useSite();
   const [mobile, setMobile] = useState(false);
-  const more = useRef<HTMLDetailsElement>(null);
   const home = localPath(locale);
   const schools = localPath(locale, '/schools');
-  const exploreLinks = [
-    { label: 'scholarships', hash: 'hoc-bong' }, { label: 'majors', hash: 'nganh-hoc' },
-    { label: 'guides', hash: 'cam-nang' },
-  ] as const;
-  const moreLinks = [
-    { label: 'cities', hash: 'thanh-pho' },
-    { label: 'journey', hash: 'hanh-trinh' }, { label: 'community', hash: 'cong-dong' },
-  ] as const;
+  const learning = localPath(locale, '/learning');
   const onHome = pathname === home || pathname === home.slice(0, -1);
   const onSchools = pathname.startsWith(schools) || pathname === schools.slice(0, -1);
+  const onLearning = pathname === learning || pathname === learning.slice(0, -1);
 
   function closeNavigation() {
     setMobile(false);
-    if (more.current) more.current.open = false;
   }
 
   return (
@@ -50,15 +42,11 @@ export function Header() {
         <Wordmark locale={locale} />
         <nav id="site-navigation" className={mobile ? 'site-nav is-open' : 'site-nav'} aria-label={t('menu')}
           onKeyDown={(event) => { if (event.key === 'Escape') { closeNavigation(); } }}>
-          <Link className="mobile-home-link" href={home} aria-current={onHome ? 'page' : undefined} onClick={closeNavigation}>{t('home')}</Link>
-          <Link href={schools} aria-current={onSchools ? 'page' : undefined} onClick={closeNavigation}>{t('schools')}</Link>
-          {exploreLinks.map(({ label, hash }) => <a key={hash} href={home + '#' + hash} onClick={closeNavigation}>{t(label)}</a>)}
-          <details ref={more} className="more-nav">
-            <summary>{t('explore')}<ChevronDown size={15} /></summary>
-            <div className="more-nav-links">
-              {moreLinks.map((link) => <a key={link.hash} href={home + '#' + link.hash} onClick={closeNavigation}>{t(link.label)}</a>)}
-            </div>
-          </details>
+          <Link href={home} aria-current={onHome ? 'page' : undefined} onClick={closeNavigation}>{t('home')}</Link>
+          <a href={home + '#du-hoc'} aria-current={onSchools ? 'location' : undefined} onClick={closeNavigation}>{t('studyAbroadNav')}</a>
+          <a href={home + '#hoc-tap'} aria-current={onLearning ? 'location' : undefined} onClick={closeNavigation}>{t('learningNav')}</a>
+          <a href={home + '#cam-nang'} onClick={closeNavigation}>{t('guides')}</a>
+          <a href={home + '#cong-dong'} onClick={closeNavigation}>{t('community')}</a>
         </nav>
         <div className="header-actions">
           <label className="language-control" title={t('language')}>

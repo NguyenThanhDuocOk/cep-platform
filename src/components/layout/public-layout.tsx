@@ -33,11 +33,10 @@ export async function PublicLayout({ children }: { children: ReactNode }) {
           <div className="footer-main">
             <Wordmark locale={locale} />
             <nav aria-label={t('resources')} className="footer-nav"><ul>
-              <li><Link href={localPath(locale, '/schools')}>{t('schools')}</Link></li>
-              <li><a href={home + '#hoc-bong'}>{t('scholarships')}</a></li>
-              <li><a href={home + '#nganh-hoc'}>{t('majors')}</a></li>
+              <li><Link href={home}>{t('home')}</Link></li>
+              <li><a href={home + '#du-hoc'}>{t('studyAbroadNav')}</a></li>
+              <li><Link href={localPath(locale, '/learning')}>{t('learningNav')}</Link></li>
               <li><a href={home + '#cam-nang'}>{t('guides')}</a></li>
-              <li><a href={home + '#hanh-trinh'}>{t('journey')}</a></li>
               <li><a href={home + '#cong-dong'}>{t('community')}</a></li>
             </ul></nav>
             <a href="#page-top" className="icon-button top-button" aria-label={t('top')} title={t('top')}><ChevronUp size={20} /></a>

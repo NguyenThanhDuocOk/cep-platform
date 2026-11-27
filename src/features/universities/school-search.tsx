@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { ChevronDown, GraduationCap, MapPin, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Layers, MapPin, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { SelectField } from '@/components/ui/select-field';
 import { Button } from '@/components/ui/button';
@@ -25,10 +25,12 @@ export function SchoolSearch({ params, onSearch, onReset }: {
   const [degree, setDegree] = useState(values.degree ?? '');
 
   function select(key: Filter) {
-    const label = t(key);
+    const label = t(!listing && key === 'major' ? 'majors' : key);
     const all = key === 'city' ? t('allCities') : t('all');
-    const Icon = key === 'degree' ? GraduationCap : MapPin;
+    const Icon = key === 'major' ? Layers : MapPin;
+    const id = listing ? undefined : key === 'city' ? 'thanh-pho' : 'nganh-hoc';
     return <SelectField key={key} name={key} label={label}
+      id={id}
       leadingIcon={listing ? undefined : <Icon size={21} />}
       options={schoolOptions(filterOptions[key], locale, listing ? all : label)} defaultValue={values[key] ?? ''} />;
   }
@@ -41,9 +43,8 @@ export function SchoolSearch({ params, onSearch, onReset }: {
 
   return (
     <form className={listing ? 'search-panel listing-filter' : 'search-panel quick-search'} action={localPath(locale, '/schools')} onSubmit={submit}>
-      {listing && <>
-        <div className="filter-heading"><SlidersHorizontal size={19} /><h2>{t('filters')}</h2></div>
-        <fieldset className="degree-picker">
+      {listing && <div className="filter-heading"><SlidersHorizontal size={19} /><h2>{t('filters')}</h2></div>}
+      <fieldset className="degree-picker">
           <legend className="sr-only">{t('degree')}</legend>
           {schoolOptions(degrees, locale, t('all')).map(({ value, label }) => (
             <label key={value}>
@@ -51,19 +52,18 @@ export function SchoolSearch({ params, onSearch, onReset }: {
               <span>{label}</span>
             </label>
           ))}
-        </fieldset>
-      </>}
+      </fieldset>
       <div className="search-fields">
         <label className="field name-field">
           <span>{t('searchName')}</span>
-          <span className="input-wrap"><Search size={18} aria-hidden="true" /><input name="q" type="search" defaultValue={params?.get('q') ?? ''} placeholder={t(listing ? 'searchExample' : 'searchName')} maxLength={100} /></span>
+          <span className="input-wrap"><Search size={18} aria-hidden="true" /><input name="q" type="search" defaultValue={params?.get('q') ?? ''} placeholder={t(listing ? 'searchExample' : 'wikiSearchPlaceholder')} maxLength={100} /></span>
         </label>
-        {!listing && select('degree')}
         {select('city')}
+        {!listing && select('major')}
         {!listing && <Button type="submit"><Search size={18} />{t('search')}</Button>}
       </div>
       {listing && <>
-        <details className="advanced-filter" open={advancedKeys.some((key) => Boolean(values[key])) || undefined}>
+        <details className="advanced-filter" open={params?.get('filters') === 'advanced' || advancedKeys.some((key) => Boolean(values[key])) || undefined}>
           <summary><SlidersHorizontal size={17} />{t('advanced')}<ChevronDown size={16} /></summary>
           <div className="advanced-fields">{advancedKeys.map((key) => select(key))}</div>
         </details>

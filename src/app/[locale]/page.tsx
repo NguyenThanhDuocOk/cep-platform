@@ -1,9 +1,10 @@
 import Image from 'next/image';
+import { ArrowRight } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { HomeResources } from '@/features/home/home-resources';
-import { FeaturedUniversities, HomeTopics, ResourceTiles, StudyDestinations } from '@/features/home/home-editorial';
-import { SchoolSearch } from '@/features/universities/school-search';
+import { ResourceTiles, UniversityWikiSection } from '@/features/home/home-editorial';
+import { LearningSection } from '@/features/home/learning-section';
 import { isLocale } from '@/i18n/config';
 import '@/features/home/home-editorial.css';
 
@@ -22,18 +23,15 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
         <div className="editorial-hero-copy">
           <h1>{t.rich('editorialHeadline', { line: (value) => <span>{value}</span> })}</h1>
           <p>{t('editorialIntro')}</p>
+          <a className="button editorial-cta" href="#du-hoc">{t('startExploring')}<ArrowRight size={18} aria-hidden="true" /></a>
         </div>
       </div>
     </section>
-    <section className="editorial-container floating-search" id="tim-truong" aria-label={t('quickTitle')}>
-      <SchoolSearch />
-    </section>
-    <HomeTopics />
     <div className="editorial-container editorial-body">
-      <FeaturedUniversities locale={locale} />
-      <StudyDestinations locale={locale} />
+      <UniversityWikiSection locale={locale} />
+      <LearningSection locale={locale} />
       <ResourceTiles />
-      <HomeResources locale={locale} />
+      <HomeResources />
     </div>
   </div>;
 }

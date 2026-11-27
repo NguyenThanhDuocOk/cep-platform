@@ -9,9 +9,9 @@ export function ConsultationCTA({ editorial = false }: { editorial?: boolean }) 
   const t = useTranslations();
   const { openPreview } = useSite();
   if (editorial) return <button type="button" className="service-tile service-consultation" id="tu-van" onClick={() => openPreview('consultation')}>
-    <Headset className="service-headset" aria-hidden="true" />
+    <Headset className="service-icon" aria-hidden="true" />
     <span className="service-content"><strong>{t('editorialConsult')}</strong><span>{t('editorialConsultIntro')}</span></span>
-    <span className="editorial-arrow"><ArrowRight size={17} aria-hidden="true" /></span>
+    <span className="editorial-arrow"><ArrowRight size={13} aria-hidden="true" /></span>
   </button>;
   return <section className="consultation">
     <div className="consult-icon"><MessagesSquare size={29} /></div>
