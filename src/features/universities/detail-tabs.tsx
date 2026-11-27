@@ -1,0 +1,57 @@
+'use client';
+
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useTranslations } from 'next-intl';
+import Image from 'next/image';
+import { Expand } from 'lucide-react';
+import { Modal } from '@/components/ui/modal';
+
+export function DetailTabs({ tabs }: { tabs: { key: string; label: string; content: ReactNode }[] }) {
+  const [active, setActive] = useState(0);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const id = useId();
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    const destination = {
+      ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (destination === undefined) return;
+    event.preventDefault();
+    setActive(destination);
+    buttons.current[destination]?.focus();
+  }
+
+  return (
+    <div className="detail-tabs">
+      <div className="detail-tablist" role="tablist" aria-label={tabs[0].label}>
+        {tabs.map((tab, index) => (
+          <button type="button" key={tab.key} ref={(node) => { buttons.current[index] = node; }} role="tab"
+            id={id + '-tab-' + index} aria-controls={id + '-panel-' + index} aria-selected={active === index}
+            tabIndex={active === index ? 0 : -1} onClick={() => setActive(index)} onKeyDown={(event) => onKeyDown(event, index)}>{tab.label}</button>
+        ))}
+      </div>
+      {tabs.map((tab, index) => (
+        <div key={tab.key} className="detail-tabpanel" role="tabpanel" id={id + '-panel-' + index} aria-labelledby={id + '-tab-' + index}
+          tabIndex={0} hidden={active !== index}>{tab.content}</div>
+      ))}
+    </div>
+  );
+}
+
+export function CampusGallery({ cover }: { cover: string }) {
+  const t = useTranslations();
+  const [open, setOpen] = useState(false);
+  return <>
+    <button type="button" className="gallery-thumb" aria-label={t('gallery')} onClick={() => setOpen(true)}>
+      <Image src={cover} alt={t('imageSample')} fill sizes="(max-width: 599px) 100vw, 35vw" />
+      <span><Expand size={18} /></span>
+    </button>
+    <p className="muted">{t('imageSample')}</p>
+    {open && <Modal title={t('imageSample')} onClose={() => setOpen(false)} wide>
+      <Image src={cover} alt={t('imageSample')} width={960} height={640} className="gallery-image" />
+    </Modal>}
+  </>;
+}

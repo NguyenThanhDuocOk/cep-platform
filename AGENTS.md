@@ -1,0 +1,11 @@
+# Quy tắc phát triển CEP
+
+- Mốc hiện tại là V0.1 Frontend First, Study Abroad First. Hướng giao diện được duyệt là CEP Crimson Editorial theo `giaodien.png`. Xem `DESIGN_SYSTEM.md` và `PROGRESS.md` trước khi thay đổi Trang chủ, Danh sách trường hoặc Chi tiết trường.
+- Ưu tiên tài liệu nghiệp vụ CEP cho nội dung và ảnh tham chiếu cho cấu trúc tương tác. Tuân thủ phạm vi mà Project Lead yêu cầu ở phiên hiện tại. Giữ nguyên tài nguyên mascot Long Long trong `public/branding/long-long.jpg`.
+- Dùng Next.js App Router, TypeScript strict, next-intl, next-themes, Tailwind và Lucide. Định tuyến `/vi/`, `/en/`, `/zh-cn/` bằng đoạn `[locale]`. Giữ page files tập trung vào điều phối và metadata.
+- Đặt token dùng chung trong `src/app/globals.css` và bố cục biên tập của trang chủ trong `src/features/home/home-editorial.css`. Tái sử dụng Master Layout, form tìm kiếm, thẻ trường, lưới, tiêu đề section và dialog. Kiểm tra bàn phím, focus, trạng thái rỗng, reduced motion và hiển thị trên điện thoại.
+- Quản lý thông điệp UI ở `messages/` và hỗ trợ đủ locale đã công bố. Giữ tên trường đa ngôn ngữ. Hiển thị thông báo rõ khi đoạn mô tả dùng tiếng Việt làm fallback.
+- Tập trung dữ liệu mẫu ở `src/data/mocks/` và đọc qua repository trong feature. Đặt tìm kiếm, lọc, sắp xếp và phân trang trong URL. Dùng localStorage cho theme, trường đã lưu và danh sách so sánh.
+- Gắn nhãn cho dữ liệu và ảnh campus minh họa. Để trống học phí, yêu cầu, hạn nộp và điều kiện học bổng khi chưa được xác minh. Đưa link nguồn, kỳ tuyển sinh và thời điểm xác minh vào bản ghi khi có dữ liệu. Giữ chế độ noindex cho bản review.
+- Giữ mốc này chạy bằng static export. Chờ yêu cầu riêng trước khi thêm backend, database, đăng nhập thật hoặc tiếp nhận dữ liệu cá nhân.
+- Chỉ kiểm tra phạm vi thay đổi trong lúc phát triển. Chạy lint, typecheck, build và kiểm tra trình duyệt ở mốc hoàn thành. Cập nhật `PROGRESS.md` với kết quả thực tế và điểm tiếp tục.
