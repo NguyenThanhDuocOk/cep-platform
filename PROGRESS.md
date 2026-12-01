@@ -1,5 +1,24 @@
 # Tiến độ CEP V0.1
 
+## CORE-001 — Hoàn thành 01/12/2026
+
+- Đã đặt `CEP_AUTH_SITE_URL=http://127.0.0.1:3000` và UUID đã xác minh của tài khoản Preview trong `.env.local` (Git ignore). Instance Auth mặc định chạy với `CEP_WIKI_DEV_PREVIEW=0`.
+- Supabase MCP lỗi làm mới OAuth. Đã kiểm tra trực tiếp endpoint công khai `GET /auth/v1/settings` của Development: Email, signup và Confirm email đang bật. Truy vấn RLS thật cho anon trả 0 revision, tài khoản Preview thấy 14 draft mẫu và 0 published.
+- Instance Auth kết nối Supabase thật đã qua kiểm tra Homepage, danh sách Wiki và API so sánh cho khách. Route tài khoản chuyển khách sang login đúng VI/EN/ZH-CN, API phiên trả `401` và slug không tồn tại trả `404`. Chrome xác nhận form login từ chối đúng tài khoản Preview và không cấp cookie phiên học viên.
+- Instance Preview riêng ở `http://localhost:3001` đã trả draft mẫu qua API so sánh cho yêu cầu loopback cùng origin. Yêu cầu cross-site tới cùng endpoint không nhận draft. Trang login trên instance Preview không hiển thị form đăng nhập học viên.
+- Lead xác nhận nghiệm thu Auth trên Supabase thật PASS 11/11, gồm SMTP, signup, xác nhận email, login, cross-browser, giữ phiên, đổi locale, logout, forgot/reset password và bản ghi `auth.users`. Tài khoản test tạo thủ công bằng **Auto Confirm** cũng đăng nhập thành công. [AUTH_SETUP.md](AUTH_SETUP.md) ghi origin chuẩn `http://127.0.0.1:3000`, sáu URL và hai mẫu email.
+- Next.js “1 Issue” là cảnh báo hydration khi extension trình duyệt chèn thuộc tính `bis_*` vào HTML. Smoke test trên Chrome tắt extension qua cả ba locale, không còn lỗi hydration hay lỗi trang.
+- Rà soát cuối bao gồm phiên phía server, cookie HttpOnly, kiểm tra Origin, giới hạn redirect, cách ly Preview và token email dùng một lần. Quét mã nguồn và thay đổi staged không phát hiện credentials hoặc token. `.env.local` nằm ngoài Git. Audit dependency production trả 0 cảnh báo.
+- Lint, typecheck, production build, 4 kiểm thử guard và hồi quy Auth trên Chrome với Supabase mô phỏng đều PASS khi đóng CORE-001.
+
+## CORE-001B — Triển khai Shared Authentication
+
+- Baseline `271d95c`. Auth email/password dùng `@supabase/ssr` phía server, có xác nhận email, yêu cầu đặt lại mật khẩu, lưu mật khẩu mới và đăng xuất. `/[locale]/account/` kiểm tra phiên theo request. Header đọc trạng thái qua API riêng. UI dùng VI/EN/ZH-CN và token Crimson Editorial.
+- Wiki tiếp tục đọc bằng client `anon`. Development Preview chạy loopback ở instance riêng với UUID đã duyệt. Instance nghiệm thu Auth tắt Preview và chặn phiên mang UUID/email Preview. Giữ nguyên schema/RLS Wiki và phạm vi Learning, Profile/RBAC, Admin.
+- Chrome trên bản production và Supabase mô phỏng đã qua signup, xác nhận email, login, refresh phiên, reset, logout, chặn CSRF/redirect ngoài site, từ chối token hết hạn hoặc đã dùng và cách ly hai trình duyệt. Wiki công khai và Learning preview vẫn mở cho khách. UI đã kiểm tra ba locale, bàn phím, mobile dark và desktop light.
+- Lint, typecheck, production build và 4 kiểm thử guard PASS. Guard kiểm tra Preview loopback, cô lập UUID/email Preview, cấu hình cookie HTTPS, Origin và giới hạn redirect/token. `npm audit --omit=dev` trả 0 cảnh báo. Audit đầy đủ còn báo `cross-spawn@7.0.6` trong ESLint từ baseline.
+- Kết thúc CORE-001B, Supabase Development đã bật Email, signup và Confirm email. Origin, UUID Preview và nghiệm thu email được chuyển sang CORE-001C.
+
 ## DB-003 — Hoàn thành 01/12/2026
 
 - Next.js Server Runtime và Supabase repository đã thay static export/mock cho Homepage, School Listing, School Detail (10 tab), bộ lọc và API so sánh tối đa 3 trường. Dùng publishable key, RLS, truy vấn no-store và slug động; không fallback về mock. `.env.local` bị Git bỏ qua; cấu hình `.env.example` trước khi build. NEXT_PUBLIC variables cần đúng tại thời điểm build.

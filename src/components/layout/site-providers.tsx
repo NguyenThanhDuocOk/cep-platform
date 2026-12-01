@@ -48,7 +48,7 @@ type Preferences = {
   compared: string[];
   toggleFavorite: (slug: string) => void;
   toggleCompare: (slug: string) => void;
-  openPreview: (mode: 'login' | 'consultation') => void;
+  openPreview: (mode: 'consultation') => void;
 };
 
 const SiteContext = createContext<Preferences | null>(null);
@@ -84,7 +84,7 @@ export function SiteProviders({ children }: { children: ReactNode }) {
   }, [comparisonKey]);
   const selected = loaded.key === comparisonKey ? loaded.schools : [];
   const compareError = loaded.key === comparisonKey && loaded.error;
-  const [dialog, setDialog] = useState<'login' | 'consultation' | 'compare' | null>(null);
+  const [dialog, setDialog] = useState<'consultation' | 'compare' | null>(null);
   const [notice, setNotice] = useState('');
 
   const rows = [
@@ -133,9 +133,9 @@ export function SiteProviders({ children }: { children: ReactNode }) {
             </div>
           </Modal>
         )}
-        {(dialog === 'login' || dialog === 'consultation') && (
+        {dialog === 'consultation' && (
           <Modal title={t(dialog)} onClose={() => setDialog(null)}>
-            <p className="muted">{t(dialog === 'login' ? 'loginPreview' : 'consultPreview')}</p>
+            <p className="muted">{t('consultPreview')}</p>
           </Modal>
         )}
       </SiteContext.Provider>

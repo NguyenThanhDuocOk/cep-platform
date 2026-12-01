@@ -1,13 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { ChevronDown, Globe2, GraduationCap, Menu, Moon, Sun, UserRound, X } from 'lucide-react';
 import { localPath, locales, type Locale } from '@/i18n/config';
-import { useSite } from './site-providers';
 
 export function Wordmark({ locale }: { locale: Locale }) {
   return <Link href={localPath(locale)} className="wordmark" aria-label="China Entrance Pro">
@@ -22,7 +21,7 @@ export function Header() {
   const pathname = usePathname();
   const router = useRouter();
   const { setTheme, resolvedTheme } = useTheme();
-  const { openPreview } = useSite();
+  const [authenticated, setAuthenticated] = useState(false);
   const [mobile, setMobile] = useState(false);
   const home = localPath(locale);
   const schools = localPath(locale, '/schools');
@@ -30,6 +29,31 @@ export function Header() {
   const onHome = pathname === home || pathname === home.slice(0, -1);
   const onSchools = pathname.startsWith(schools) || pathname === schools.slice(0, -1);
   const onLearning = pathname === learning || pathname === learning.slice(0, -1);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let pending = false;
+    async function refresh() {
+      if (pending) return;
+      pending = true;
+      try {
+        const response = await fetch('/api/auth/session/', { cache: 'no-store', signal: controller.signal });
+        if (!controller.signal.aborted) setAuthenticated(response.ok);
+      } catch {
+        if (!controller.signal.aborted) setAuthenticated(false);
+      } finally {
+        pending = false;
+      }
+    }
+    void refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      controller.abort();
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, [pathname]);
 
   function closeNavigation() {
     setMobile(false);
@@ -63,7 +87,9 @@ export function Header() {
             onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}>
             <Moon className="theme-moon" size={19} /><Sun className="theme-sun" size={19} />
           </button>
-          <button type="button" className="button login-button" onClick={() => openPreview('login')}><UserRound size={17} aria-hidden="true" />{t('login')}</button>
+          <Link className="button login-button" prefetch={false} href={localPath(locale, authenticated ? '/account' : '/login')}>
+            <UserRound size={17} aria-hidden="true" />{t(authenticated ? 'auth.account' : 'login')}
+          </Link>
           <button type="button" className="icon-button mobile-toggle" aria-label={t('menu')}
             aria-expanded={mobile} aria-controls="site-navigation" onClick={() => setMobile(!mobile)}>
             {mobile ? <X size={22} /> : <Menu size={22} />}

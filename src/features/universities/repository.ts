@@ -1,6 +1,8 @@
 import { cache } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { connection } from 'next/server';
+import { headers } from 'next/headers';
+import { developmentProject, isLocalPreviewRequest, previewEnabled, previewIdentity, supabaseConfig } from '@/lib/supabase/config';
 import type { University, Localized, UniversityDetails, Filter } from './catalog';
 
 type SchoolRow = { id: string; slug: string; published_revision_id: string | null };
@@ -27,12 +29,14 @@ type PreviewSession = { db: ReturnType<typeof createDb>; expiresAt: number };
 let previewSession: PreviewSession | undefined;
 let previewLogin: Promise<PreviewSession> | undefined;
 
-async function getPreviewDb(url: string, key: string, email: string, password: string) {
+async function getPreviewDb(url: string, key: string, identity: { id: string; email: string }, password: string) {
   if (previewSession && previewSession.expiresAt > Date.now() + 60_000) return previewSession.db;
   previewLogin ??= (async () => {
     const db = createDb(url, key);
-    const { data, error } = await db.auth.signInWithPassword({ email, password });
-    if (error || !data.session?.expires_at) throw new Error('University Wiki preview authentication failed');
+    const { data, error } = await db.auth.signInWithPassword({ email: identity.email, password });
+    if (error || !data.session?.expires_at || data.user?.id !== identity.id) {
+      throw new Error('University Wiki preview authentication failed');
+    }
     previewSession = { db, expiresAt: data.session.expires_at * 1000 };
     return previewSession;
   })().finally(() => { previewLogin = undefined; });
@@ -41,18 +45,15 @@ async function getPreviewDb(url: string, key: string, email: string, password: s
 
 const client = cache(async () => {
   await connection();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key?.startsWith('sb_publishable_')) throw new Error('Missing Supabase URL or publishable key');
-  const preview = process.env.NODE_ENV === 'development' && process.env.CEP_WIKI_DEV_PREVIEW === '1';
-  if (preview) {
-    if (new URL(url).hostname !== 'ljsdatzmtqltlevobzif.supabase.co') throw new Error('Preview requires CEP Development');
-    const email = process.env.CEP_WIKI_PREVIEW_EMAIL;
+  const config = supabaseConfig();
+  if (!config) throw new Error('Missing Supabase URL or publishable key');
+  const { url, key } = config;
+  if (previewEnabled() && new URL(url).origin === developmentProject && isLocalPreviewRequest(await headers())) {
+    const identity = previewIdentity();
     const password = process.env.CEP_WIKI_PREVIEW_PASSWORD;
-    if (!email || !password) throw new Error('Missing read-only preview credentials');
-    return { db: await getPreviewDb(url, key, email, password), preview };
+    if (identity && password) return { db: await getPreviewDb(url, key, identity, password), preview: true };
   }
-  return { db: createDb(url, key), preview };
+  return { db: createDb(url, key), preview: false };
 });
 
 async function rows<T>(table: string, columns: string, filter?: { column: string; values: string[] }): Promise<T[]> {
