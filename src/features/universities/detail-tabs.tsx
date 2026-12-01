@@ -41,17 +41,17 @@ export function DetailTabs({ tabs }: { tabs: { key: string; label: string; conte
   );
 }
 
-export function CampusGallery({ cover }: { cover: string }) {
+export function CampusGallery({ cover, alt, illustrative }: { cover: string; alt: string; illustrative: boolean }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className="gallery-thumb" aria-label={t('gallery')} onClick={() => setOpen(true)}>
-      <Image src={cover} alt={t('imageSample')} fill sizes="(max-width: 599px) 100vw, 35vw" />
+      <Image src={cover} alt={alt} fill sizes="(max-width: 599px) 100vw, 35vw" />
       <span><Expand size={18} /></span>
     </button>
-    <p className="muted">{t('imageSample')}</p>
-    {open && <Modal title={t('imageSample')} onClose={() => setOpen(false)} wide>
-      <Image src={cover} alt={t('imageSample')} width={960} height={640} className="gallery-image" />
+    {illustrative && <p className="muted">{t('imageSample')}</p>}
+    {open && <Modal title={illustrative ? t('imageSample') : alt} onClose={() => setOpen(false)} wide>
+      <Image src={cover} alt={alt} width={960} height={640} className="gallery-image" />
     </Modal>}
   </>;
 }

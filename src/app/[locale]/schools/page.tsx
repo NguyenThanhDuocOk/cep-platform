@@ -5,7 +5,7 @@ import { Landmark } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Breadcrumb } from '@/components/layout/public-layout';
 import { SchoolListing } from '@/features/universities/school-listing';
-import { listUniversities } from '@/features/universities/repository';
+import { list } from '@/features/universities/repository';
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -29,7 +29,7 @@ export default async function Schools({ params }: Props) {
       <span className="directory-image-credit">{t('imageSample')}</span>
     </section>
     <Suspense fallback={<div className="container loading-panel" role="status">{t('loading')}</div>}>
-      <SchoolListing schools={listUniversities()} />
+      <SchoolListing schools={await list()} />
     </Suspense>
   </>;
 }

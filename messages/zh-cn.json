@@ -169,5 +169,10 @@
   "scholarOfficial": "请查阅官方通知，核实申请要求及截止日期。",
   "noImage": "示意图",
   "schoolIntroBlurb": "了解典型培养方向，并在制定申请计划前通过院校来源核实招生信息。",
-  "dataNote": "所示信息仅用于界面预览。提交申请前请核对官方通知。"
+  "dataNote": "所示信息仅用于界面预览。提交申请前请核对官方通知。",
+  "published": "已发布",
+  "period_once": "次",
+  "period_month": "月",
+  "period_semester": "学期",
+  "period_year": "年"
 }

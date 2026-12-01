@@ -169,5 +169,10 @@
   "scholarOfficial": "Đối chiếu điều kiện và lịch nhận hồ sơ trên thông báo chính thức.",
   "noImage": "Hình minh họa",
   "schoolIntroBlurb": "Tìm hiểu các hướng đào tạo tiêu biểu và đối chiếu thông tin tuyển sinh qua nguồn của trường trước khi lập kế hoạch nộp hồ sơ.",
-  "dataNote": "Thông tin hiển thị phục vụ trải nghiệm giao diện. Hãy đối chiếu thông báo chính thức trước khi nộp hồ sơ."
+  "dataNote": "Thông tin hiển thị phục vụ trải nghiệm giao diện. Hãy đối chiếu thông báo chính thức trước khi nộp hồ sơ.",
+  "published": "Đã xuất bản",
+  "period_once": "lần",
+  "period_month": "tháng",
+  "period_semester": "học kỳ",
+  "period_year": "năm"
 }

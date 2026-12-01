@@ -4,7 +4,8 @@ import { ArrowRight, BookOpen, Flag, GraduationCap, Users, type LucideIcon } fro
 import { getTranslations } from 'next-intl/server';
 import { ConsultationCTA } from '@/components/shared/consultation-cta';
 import { localPath, type Locale } from '@/i18n/config';
-import { listUniversities } from '@/features/universities/repository';
+import { getFeatured, list } from '@/features/universities/repository';
+import { catalogOptions } from '@/features/universities/catalog';
 import { coverPath } from '@/features/universities/search';
 import { SchoolSearch } from '@/features/universities/school-search';
 
@@ -22,7 +23,7 @@ export async function UniversityWikiSection({ locale }: { locale: Locale }) {
       </div>
     </div>
     <div className="wiki-search" id="tim-truong">
-      <SchoolSearch />
+      <SchoolSearch options={catalogOptions(await list())} />
       <Link id="hoc-bong" className="wiki-filter-link text-link" href={localPath(locale, '/schools') + '?filters=advanced'}>
         {t('wikiMoreFilters')}<ArrowRight size={14} aria-hidden="true" />
       </Link>
@@ -33,7 +34,7 @@ export async function UniversityWikiSection({ locale }: { locale: Locale }) {
 
 async function FeaturedUniversities({ locale }: { locale: Locale }) {
   const t = await getTranslations();
-  const schools = listUniversities().slice(0, 3);
+  const schools = await getFeatured();
   const [featured] = schools;
   const schoolsPath = localPath(locale, '/schools');
   const schoolHref = (slug: string) => localPath(locale, '/schools/' + slug);
@@ -43,10 +44,10 @@ async function FeaturedUniversities({ locale }: { locale: Locale }) {
       <h2 id="featured-schools">{t('featured')}</h2>
       <Link className="text-link" href={schoolsPath}>{t('editorialViewAll')} <ArrowRight size={19} aria-hidden="true" /></Link>
     </div>
-    <div className="featured-split">
+    {featured ? <div className="featured-split">
       <Link className="featured-photo" href={schoolHref(featured.slug)} aria-label={featured.name[locale]}>
         <Image src={featured.wideCover ?? coverPath(featured)} alt="" fill sizes="(max-width: 759px) 100vw, 57vw" />
-        <span className="editorial-photo-note"><strong>{featured.name[locale]}</strong><small>{t('imageSample')}</small></span>
+        <span className="editorial-photo-note"><strong>{featured.name[locale]}</strong>{(featured.illustrative || !featured.coverUrl) && <small>{t('imageSample')}</small>}</span>
       </Link>
       <ul className="featured-list">
         {schools.map((school) => <li key={school.slug}>
@@ -57,7 +58,7 @@ async function FeaturedUniversities({ locale }: { locale: Locale }) {
           </Link>
         </li>)}
       </ul>
-    </div>
+    </div> : <div className="empty-state">{t('empty')}</div>}
   </section>;
 }
 

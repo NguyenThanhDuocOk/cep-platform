@@ -2,7 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { GraduationCap, MapPin } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { cities, classifications, institutionTypes, type University } from './catalog';
+import { schoolLabel, classifications, institutionTypes, type University } from './catalog';
 import { coverPath } from './search';
 import { SchoolActions } from './school-actions';
 import { localPath, type Locale } from '@/i18n/config';
@@ -17,7 +17,7 @@ export function SchoolCard({ school, locale }: { school: University; locale: Loc
         <Link href={href} aria-label={school.name[locale]} tabIndex={-1}>
           <Image src={coverPath(school)} alt="" fill sizes="(max-width: 599px) 100vw, (max-width: 1023px) 50vw, 33vw" />
         </Link>
-        <span className="school-image-note">{t('noImage')}</span>
+        {(school.illustrative || !school.coverUrl) && <span className="school-image-note">{t(school.coverUrl ? 'imageSample' : 'noImage')}</span>}
         <SchoolActions slug={school.slug} variant="favorite" />
         <span className="school-mini-logo" aria-hidden="true"><GraduationCap size={23} /></span>
       </div>
@@ -28,8 +28,8 @@ export function SchoolCard({ school, locale }: { school: University; locale: Loc
         </div>
         <h3><Link href={href}>{school.name[locale]}</Link></h3>
         <p className="school-alternate" lang={locale === 'zh-cn' ? 'en' : 'zh-CN'}>{alternate}</p>
-        <p className="school-location"><MapPin size={15} />{cities[school.city][locale]}</p>
-        <p className="school-description" lang={locale === 'vi' ? 'vi' : undefined}>{locale === 'vi' ? school.description : t('schoolIntroBlurb')}</p>
+        <p className="school-location"><MapPin size={15} />{schoolLabel(school, 'city', school.city)[locale]}</p>
+        <p className="school-description" lang={locale === 'vi' ? 'vi' : undefined}>{school.details?.overview[locale] || t('notVerified')}</p>
         <div className="school-card-footer">
           <Link href={href} className="text-link">{t('details')}</Link>
           <SchoolActions slug={school.slug} variant="compare" />

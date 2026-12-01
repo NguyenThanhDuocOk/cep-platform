@@ -76,17 +76,58 @@ export type Filter = keyof typeof filterOptions;
 export type University = {
   slug: string;
   name: Localized;
-  city: keyof typeof cities;
-  province: keyof typeof provinces;
+  city: string;
+  province: string;
   classification: (keyof typeof classifications)[];
   institutionType: keyof typeof institutionTypes;
   degree: (keyof typeof degrees)[];
-  major: (keyof typeof majors)[];
+  major: string[];
   instruction: (keyof typeof languages)[];
   scholarshipType: (keyof typeof scholarships)[];
   cover: number;
   wideCover?: string;
   website?: string;
   description: string;
-  source: { status: 'sample'; admissionYear?: number; verifiedAt?: string };
+  source: { status: 'sample' | 'published'; admissionYear?: number; verifiedAt?: string };
+  coverUrl?: string;
+  illustrative?: boolean;
+  foundedYear?: number;
+  featuredRank?: number;
+  labels?: Partial<Record<Filter, Record<string, Localized>>>;
+  details?: UniversityDetails;
 };
+
+type Identified = { id: string; source_id?: string | null };
+type NamedDetail = Identified & { name: Localized; details: Localized | null };
+export type UniversityDetails = {
+  overview: Localized;
+  studentLife: Localized;
+  programs: (Identified & { major_id: string; name: Localized; degree_code: keyof typeof degrees; instruction_codes: (keyof typeof languages)[]; duration_months: number | null })[];
+  cycles: (Identified & { program_id: string | null; admission_year: number; label: Localized; opens_on: string | null; closes_on: string | null })[];
+  requirements: (Identified & { cycle_id: string; requirement: Localized })[];
+  scholarships: (NamedDetail & { cycle_id: string | null; type_code: keyof typeof scholarships })[];
+  costs: (Identified & { cycle_id: string | null; category: string; label: Localized; amount: number; currency: string; period: string | null })[];
+  housing: NamedDetail[];
+  documents: (NamedDetail & { cycle_id: string | null })[];
+  media: (Identified & { kind: 'cover' | 'wide_cover' | 'gallery'; asset_url: string; is_illustrative: boolean; position: number; alt_text: Localized | null })[];
+  sources: (Identified & { url: string; title: Localized | null; applicable_year: number | null; verified_at: string | null })[];
+};
+
+export function schoolLabel(school: University, key: Filter, code: string): Localized {
+  const defaults = filterOptions[key] as Record<string, Localized>;
+  return school.labels?.[key]?.[code] ?? defaults[code] ?? terms(code, code, code);
+}
+
+export function catalogOptions(schools: University[]): Record<Filter, Record<string, Localized>> {
+  const options = { ...filterOptions } as Record<Filter, Record<string, Localized>>;
+  for (const key of ['city', 'province', 'major'] as const) {
+    options[key] = {};
+    for (const school of schools) {
+      const value = school[key];
+      for (const code of Array.isArray(value) ? value : [value]) {
+        if (code) options[key][code] = schoolLabel(school, key, code);
+      }
+    }
+  }
+  return options;
+}

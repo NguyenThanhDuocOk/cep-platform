@@ -169,5 +169,10 @@
   "scholarOfficial": "Check official notices for requirements and application dates.",
   "noImage": "Illustration",
   "schoolIntroBlurb": "Explore example study areas and cross-check admission information with university sources before applying.",
-  "dataNote": "Information is provided for the interface preview. Consult official notices before applying."
+  "dataNote": "Information is provided for the interface preview. Consult official notices before applying.",
+  "published": "Published",
+  "period_once": "once",
+  "period_month": "month",
+  "period_semester": "semester",
+  "period_year": "year"
 }
