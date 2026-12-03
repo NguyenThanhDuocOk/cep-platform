@@ -2,9 +2,9 @@ import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const config: NextConfig = {
-  output: 'export',
   trailingSlash: true,
-  images: { unoptimized: true },
+  logging: { incomingRequests: { ignore: [/\/auth\/(confirm|recovery)(?:\/|\?|$)/] } },
+  images: { unoptimized: true, remotePatterns: [{ protocol: 'https', hostname: '**' }, { protocol: 'http', hostname: '**' }] },
 };
 
 export default createNextIntlPlugin()(config);

@@ -1,4 +1,4 @@
-import { cities, filterOptions, provinces, type Filter, type University } from './catalog';
+import { catalogOptions, schoolLabel, filterOptions, type Filter, type University } from './catalog';
 import type { Locale } from '@/i18n/config';
 
 export const filterKeys = Object.keys(filterOptions) as Filter[];
@@ -8,23 +8,23 @@ function normalize(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd');
 }
 
-export function getFilters(params: URLSearchParams) {
+export function getFilters(params: URLSearchParams, options = catalogOptions([])) {
   const selected: Partial<Record<Filter, string>> = {};
   for (const key of filterKeys) {
     const value = params.get(key);
-    if (value && Object.hasOwn(filterOptions[key], value)) selected[key] = value;
+    if (value && Object.hasOwn(options[key], value)) selected[key] = value;
   }
   return selected;
 }
 
 export function getSchoolResults(data: University[], params: URLSearchParams, locale: Locale, favorites: string[]) {
   const query = normalize(params.get('q')?.trim() ?? '');
-  const filters = getFilters(params);
+  const filters = getFilters(params, catalogOptions(data));
   const saved = params.get('saved') === '1';
   const ordered = data.filter((school) => {
     if (saved && !favorites.includes(school.slug)) return false;
-    const searchText = [...Object.values(school.name), ...Object.values(cities[school.city]),
-      ...Object.values(provinces[school.province])].join(' ');
+    const searchText = [...Object.values(school.name), ...Object.values(schoolLabel(school, 'city', school.city)),
+      ...Object.values(schoolLabel(school, 'province', school.province))].join(' ');
     if (query && !query.split(/\s+/).every((term) => normalize(searchText).includes(term))) return false;
     return filterKeys.every((key) => {
       const selected = filters[key];
@@ -45,5 +45,5 @@ export function getSchoolResults(data: University[], params: URLSearchParams, lo
 }
 
 export function coverPath(school: University) {
-  return `/images/campus-${school.cover}.webp`;
+  return school.coverUrl ?? (school.cover ? `/images/campus-${school.cover}.webp` : '/images/hero-campus.webp');
 }

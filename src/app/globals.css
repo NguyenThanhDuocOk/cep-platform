@@ -162,6 +162,13 @@ select option { background: var(--surface); color: var(--ink); }
 .field input { padding-inline-start: 38px; }
 .field input::placeholder { color: var(--muted); opacity: 1; }
 .field select { appearance: none; padding-inline-end: 34px; cursor: pointer; text-overflow: ellipsis; }
+.auth-panel { max-width: 34rem; padding-block: clamp(2rem, 7vw, 5rem); display: grid; gap: 1rem; }
+.auth-panel h1 { font-size: clamp(1.65rem, 4vw, 2.8rem); }
+.auth-form { display: grid; gap: 1rem; }
+.auth-form .field input { padding-inline-start: 12px; }
+.auth-form .button { justify-self: start; }
+.auth-panel p { margin: 0; overflow-wrap: anywhere; }
+.auth-links { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
 .search-fields > .button { align-self: end; min-height: 46px; }
 .major-card svg { color: var(--secondary); }
 .resource-card:is(a):hover, .major-card:hover { background: var(--tint); border-color: var(--primary); }
@@ -357,6 +364,12 @@ tbody tr:last-child > * { border-bottom: 0; }
 @media (max-width: 389px) {
   .site-header .wordmark-text span { display: none; }
   .header-actions .icon-button { min-width: 44px; }
+}
+
+@media (max-width: 359px) {
+  .site-header .login-button { width: 44px; padding: 0; }
+  .site-header .login-button svg { display: block; }
+  .site-header .login-button span { display: none; }
 }
 
 @media (min-width: 600px) {

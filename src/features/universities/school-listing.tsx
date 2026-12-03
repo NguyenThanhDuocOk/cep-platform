@@ -7,7 +7,7 @@ import { Bookmark, ChevronLeft, ChevronRight, LayoutGrid, List, Search, X } from
 import { localPath, type Locale } from '@/i18n/config';
 import { useSite } from '@/components/layout/site-providers';
 import { SelectField } from '@/components/ui/select-field';
-import { filterOptions, type Localized, type University } from './catalog';
+import { catalogOptions, type University } from './catalog';
 import { filterKeys, getFilters, getSchoolResults, pageSizes } from './search';
 import { SchoolSearch } from './school-search';
 import { SchoolGrid } from './school-card';
@@ -22,7 +22,8 @@ export function SchoolListing({ schools }: { schools: University[] }) {
   const { favorites } = useSite();
   const resultsTop = useRef<HTMLDivElement>(null);
   const { results, total, page, lastPage, pageSize } = getSchoolResults(schools, params, locale, favorites);
-  const filters = getFilters(params);
+  const options = catalogOptions(schools);
+  const filters = getFilters(params, options);
   const saved = params.get('saved') === '1';
   const list = params.get('view') === 'list';
   const query = params.get('q')?.trim();
@@ -30,8 +31,8 @@ export function SchoolListing({ schools }: { schools: University[] }) {
     ...(query ? [{ key: 'q', value: query }] : []),
     ...filterKeys.flatMap((key) => {
       const value = filters[key];
-      const options = filterOptions[key] as Record<string, Localized>;
-      return value ? [{ key, value: options[value][locale] }] : [];
+      const labels = options[key];
+      return value ? [{ key, value: labels[value][locale] }] : [];
     }),
   ];
 
@@ -57,12 +58,12 @@ export function SchoolListing({ schools }: { schools: University[] }) {
 
   return (
     <div className="container directory-body">
-      <SchoolSearch key={filterRevision} params={params} onReset={reset} onSearch={(data) => update({
+      <SchoolSearch options={options} key={filterRevision} params={params} onReset={reset} onSearch={(data) => update({
         ...Object.fromEntries(['q', ...filterKeys].map((key) => [key, String(data.get(key) ?? '').trim()])), page: '',
       }, true)} />
       <section className="directory-results" aria-busy={pending}>
         <div className="results-toolbar" ref={resultsTop}>
-          <div className="result-count"><h2 aria-live="polite">{t('results', { count: total })}</h2><span className="meta-pill">{t('mock')}</span></div>
+          <div className="result-count"><h2 aria-live="polite">{t('results', { count: total })}</h2>{schools.some(school => school.source.status === 'sample') && <span className="meta-pill">{t('mock')}</span>}</div>
           <div className="result-controls">
             <button type="button" className="button button-outline saved-toggle" aria-pressed={saved}
               onClick={() => update({ saved: saved ? '' : '1', page: '' })}>

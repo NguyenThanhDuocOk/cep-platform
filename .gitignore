@@ -7,3 +7,10 @@ out/
 *.log
 .env*
 !.env.example
+/backups/
+/private-backups/
+*.dump
+*.dump.*
+*.pgdump
+*.backup
+*.sql.gz

@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { SelectField } from '@/components/ui/select-field';
 import { Button } from '@/components/ui/button';
 import { localPath, type Locale } from '@/i18n/config';
-import { degrees, filterOptions, type Filter, type Localized } from './catalog';
+import { degrees, catalogOptions, type Filter, type Localized } from './catalog';
 import { filterKeys, getFilters } from './search';
 
 export function schoolOptions(options: Record<string, Localized>, locale: Locale, all: string) {
@@ -15,13 +15,13 @@ export function schoolOptions(options: Record<string, Localized>, locale: Locale
 
 const advancedKeys = filterKeys.filter((key) => key !== 'city' && key !== 'degree');
 
-export function SchoolSearch({ params, onSearch, onReset }: {
-  params?: URLSearchParams; onSearch?: (data: FormData) => void; onReset?: () => void;
+export function SchoolSearch({ params, onSearch, onReset, options = catalogOptions([]) }: {
+  options?: ReturnType<typeof catalogOptions>; params?: URLSearchParams; onSearch?: (data: FormData) => void; onReset?: () => void;
 }) {
   const t = useTranslations();
   const locale = useLocale() as Locale;
   const listing = Boolean(onSearch);
-  const values = params ? getFilters(params) : {};
+  const values = params ? getFilters(params, options) : {};
   const [degree, setDegree] = useState(values.degree ?? '');
 
   function select(key: Filter) {
@@ -32,7 +32,7 @@ export function SchoolSearch({ params, onSearch, onReset }: {
     return <SelectField key={key} name={key} label={label}
       id={id}
       leadingIcon={listing ? undefined : <Icon size={21} />}
-      options={schoolOptions(filterOptions[key], locale, listing ? all : label)} defaultValue={values[key] ?? ''} />;
+      options={schoolOptions(options[key], locale, listing ? all : label)} defaultValue={values[key] ?? ''} />;
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
