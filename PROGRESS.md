@@ -1,5 +1,118 @@
 # Tiến độ CEP V0.1
 
+## Phase 05 · 03/12/2026
+
+- ADMIN-001, ADMIN-002 và ADMIN-003 đã **CLOSED**. **VERIFIED BY LEAD**: nghiệm thu live Admin Center trên Development đạt 12/12, sáu mục migration kết thúc bằng `20261203100000 / admin_roles_audit / 10 câu lệnh`, recovery point mã hóa đã được kiểm chứng và Supabase Admin Secret đã được cấu hình riêng phía server. Nguồn là xác nhận của Lead trong brief Phase 05. Không lặp thao tác live đã nghiệm thu.
+- **PERF-001 CLOSED.** Chrome và Supabase mô phỏng xác nhận lượt đọc trên trang chủ và danh sách Wiki giảm từ 15 xuống 9, trang chi tiết giảm từ 27 xuống 21. Đo lại chi tiết qua 24 vòng đối chiếu với cùng fixture 8 trường. Thời gian tải warm median/p95 giảm từ 857,5/1.430 xuống 799/1.216 ms. Hai nhóm 12 vòng đều có median warm thấp hơn baseline. Kết quả live Development ghi riêng trong báo cáo.
+- **CORE-003 CLOSED.** Lead duyệt `next start` cục bộ kết nối Supabase Development làm đích bàn giao nội bộ. Chrome live **PASS** điều hướng Trang chủ, Wiki, Learning, Đăng nhập và Đăng ký. Wiki hiển thị danh mục rỗng và trả `404` cho chi tiết không tồn tại. Năm URL Portal/Admin trả `307` về đăng nhập với `private, no-store`. Giữ bằng chứng Chrome cục bộ cho ba locale, ba chế độ theme, năm chiều rộng và thao tác bàn phím, Auth guard 4/4, access contract 6/6 và PostgreSQL cô lập. CORE-001, PORTAL-001–002 và ADMIN-001–003 có bằng chứng live **VERIFIED BY LEAD**.
+- Đã sửa hai lỗi phát hiện khi tích hợp. Portal hiển thị trạng thái lỗi khi chưa xác minh được quyền và giữ kín dữ liệu tài khoản. Menu công khai ở 320 px nằm trong viewport với nút tài khoản dạng biểu tượng có tên truy cập theo locale. Điều hướng Wiki/Learning về trang chủ dùng Next.js. Chrome đã xác minh lại các trường hợp này.
+- Rà soát bảo mật và Git **PASS** các kiểm tra cục bộ. Đã cập nhật `cross-spawn` qua ESLint từ 7.0.6 lên 7.1.2 để xử lý advisory Critical trên Windows. Audit toàn bộ và audit production sau sửa báo 0 lỗ hổng. Kiểm tra có che dữ liệu xác thực không phát hiện kết quả khớp trong cây làm việc, index, lịch sử và 50 script phía client. `.gitignore` bổ sung mẫu cho dump và backup. `main` và ref `origin/main` cục bộ đều là tổ tiên của HEAD. Migration Dashboard vẫn staged riêng.
+- **Phase 05 CLOSED · GIT-002 READY · TEAM-001 READY.** Lint, typecheck, production build và hai kiểm tra `git diff --check` đều **PASS**. Nghiệm thu phát hành Production là mốc riêng. Báo cáo giữ checklist kiểm tra đọc cho Student, Wiki Staff và Super Admin. Learning, University CMS, Mentor Matching và Application Tracker nằm ngoài phạm vi triển khai. [Báo cáo QA, số liệu và lệnh kiểm tra](QA_REPORT.md).
+
+## Lịch sử kiểm tra trước khi Lead nghiệm thu Admin Center · 03/12/2026
+
+- [Ma trận bằng chứng độc lập trước khi Lead nghiệm thu và checklist live](ADMIN003_DEPLOY.md#3-complete-live-acceptance-with-approved-accounts).
+- Xác minh độc lập PASS 15 URL Admin trực tiếp cho Guest trên bản build kết nối Development (`307`, `private, no-store`) và 5 RPC đọc trên Development (`401`, `42501`). Supabase MCP lỗi làm mới OAuth. PostgreSQL và trình duyệt chưa có phiên đã duyệt dùng được để đối chiếu dữ liệu và kiểm tra truy cập có đăng nhập. Chờ Lead duyệt hộp thư và thao tác trên tài khoản test Development.
+- Đã sửa cục bộ lỗi chuyển người dùng đã xác thực về đăng nhập khi RPC quyền tạm lỗi. Chrome xác nhận thông báo không thể xác minh quyền, không hiển thị điều hướng Admin, không gọi số liệu và vẫn chuyển Guest về đúng đường dẫn. PASS lint, typecheck, production build, 6/6 access contract, PostgreSQL cô lập Development/Production và cả ba bộ Chrome ADMIN-001–003. Bản sửa chưa triển khai.
+
+## ADMIN-003 — CLOSED trên Development · 03/12/2026
+
+- `/[locale]/admin/roles/` hiển thị danh mục vai trò, quyền và tài khoản được gán. Chi tiết tài khoản hỗ trợ gán/thu hồi nhiều vai trò cho tài khoản đủ điều kiện, yêu cầu xác nhận và lý do. `/[locale]/admin/audit-logs/` gộp lịch sử phân quyền và quản trị tài khoản, tìm kiếm, lọc và phân trang phía server.
+- Migration `20261203100000_admin_roles_audit.sql` dùng `cep_core` hiện có, thay RPC gán vai trò để bắt buộc lý do/xác nhận và giữ audit trong cùng giao dịch. Chặn tự thay đổi vai trò, sửa vai trò Student, gán quyền cho Preview và mất Super Admin cuối. Quyền cập nhật trên yêu cầu mới trong phiên hiện tại. Rollback vô hiệu hóa endpoint ADMIN-003 và giữ vai trò, audit, mã tài khoản.
+- PASS lint, typecheck, production build, 6/6 kiểm thử access contract và PostgreSQL cô lập Development/Production. Chrome với Supabase mô phỏng PASS gán/thu hồi, hủy xác nhận, phiên hiện tại, từ chối trái quyền, bộ lọc audit, VI/EN/ZH-CN, Light/Dark và 320 px. PostgreSQL xác minh quyền theo mô-đun và chặn người đã tham gia sửa draft tự publish dù có cả hai vai trò Wiki.
+- PostgreSQL 17 với hai kết nối đồng thời PASS thu hồi Super Admin chéo, còn đúng một Super Admin đủ điều kiện và một audit event. Preview live PASS đăng nhập vào app CEP bị chặn và không cấp phiên. Còn chờ phiên Wiki Staff đã được duyệt.
+- Preview `http://127.0.0.1:46046/[locale]/admin/roles/` và `http://127.0.0.1:46046/[locale]/admin/audit-logs/`. PASS sáu chuyển hướng khách với `307` và `private, no-store`.
+- Lead báo hoàn tất triển khai và hậu kiểm Development. Ledger có đúng 6 mục, kết thúc bằng `20261203100000 / admin_roles_audit / 10 câu lệnh`. Lead xác nhận preflight, backup mã hóa, restore cô lập và SHA-256 PASS. Recovery point `2026-12-03_PRE_ADMIN003_cbf673c745b6` có trong thư mục backup.
+- GET Development trên cả `admin_role_catalog` và `admin_audit_history` xác nhận từ chối Guest (`401`, `42501`) và Preview đã xác thực (`403`, `42501`). Còn kiểm tra bằng Super Admin, Student, Wiki staff và luồng thay đổi quyền/audit với tài khoản test được duyệt.
+- PostgreSQL 17 loopback PASS `-BeforeMigration admin003` với runner hiện có, mã hóa, SHA-256, restore cô lập và đối chiếu nguồn. Gói triển khai/rollback PASS kiểm tra checksum, chặn sai baseline, ghi 10 câu lệnh cùng giao dịch và rollback toàn bộ khi lỗi ghi ledger. Hậu kiểm PASS 3 RPC đúng quyền, ít nhất một Super Admin đủ điều kiện và không có quyền hay dòng danh bạ Preview. Vô hiệu hóa giữ nguyên mã tài khoản, phân quyền, audit và ledger. [Lệnh CMD và checklist nghiệm thu ADMIN-001–003](ADMIN003_DEPLOY.md).
+
+## ADMIN-002 — CLOSED trên Development · 03/12/2026
+
+- Tiếp tục từ migration `20261202150000_admin_accounts.sql`, rollback, các tệp `src/features/admin/account-*`, hai route Users, phần tích hợp Auth và bản dịch đã có trong working tree. Đã hoàn thiện xác nhận thao tác, quyền của luồng Auth quản trị, thử lại bước ghi audit và bố cục bảng trên mobile.
+- User Management gồm danh sách, tìm theo mã/tên/email, lọc vai trò/xác minh/trạng thái, sắp xếp, phân trang, chi tiết và sao chép UUID trong mục kỹ thuật. Migration backfill mã `CEP-USR`, tự cấp mã qua sequence và giữ nguyên UUID, vai trò và quan hệ dữ liệu. Tài khoản Development Preview bị loại khỏi danh sách và luồng quản trị.
+- Super Admin có thể sửa tên/ngôn ngữ, tạo tài khoản chưa xác minh, khóa/mở khóa và yêu cầu email khôi phục. Shared Auth/RBAC/RLS áp dụng khóa cho cả phiên hiện tại và lần đăng nhập mới. Audit lưu người thực hiện, đối tượng, thao tác, trường thay đổi, lý do, kết quả và thời điểm. Secret chỉ dùng phía server cho thao tác Auth quản trị. Thử lại xác nhận audit không gửi lại email.
+- PASS 10/10 Auth/RBAC, PostgreSQL cô lập với cấu hình Development và Production, gồm migration, phân quyền, audit, khóa phiên, bảo toàn mã và rollback. PostgreSQL 17 riêng biệt PASS 12 đăng ký đồng thời, mã duy nhất, backfill và không tái sử dụng mã.
+- PASS lint, typecheck và production build. Chrome trên bản production với Supabase mô phỏng kiểm tra truy cập, danh sách/chi tiết, bộ lọc, phân trang, sửa hồ sơ, tạo tài khoản, khóa/mở khóa, phục hồi mật khẩu và audit. Lượt kiểm tra cuối PASS loading, VI/EN/ZH-CN, Light/Dark, danh sách/chi tiết ở 320 px và cuộn bảng bằng bàn phím.
+- Preview production tại `http://127.0.0.1:46043/[locale]/admin/users/`. Đã xác minh 6 route danh sách/chi tiết trên ba locale chuyển khách về đúng trang đăng nhập (`307`, `private, no-store`).
+- Lead xác nhận preflight Development PASS với đúng bốn migration nền, có Dashboard RPC và chưa có bảng `accounts` hay view `account_directory` của ADMIN-002.
+- Runner trong `E:\CEP-BACKUPS\CORE002C1-tools` hỗ trợ `-BeforeMigration admin002` và dùng lại cho migration sau qua tệp baseline được duyệt. Lead xác nhận recovery point `2026-12-03_PRE_ADMIN002_fc88f542696e` PASS mã hóa, SHA-256, restore cô lập và đối chiếu nguồn. Đã thấy archive và tệp checksum tại thư mục backup.
+- PostgreSQL 17 loopback PASS gói triển khai và rollback đã xác minh SHA-256, chặn tệp bị sửa và sai lịch sử, thực thi 31 câu lệnh migration và ghi ledger trong cùng giao dịch. Lỗi ghi ledger đã rollback cả DDL. Postflight xác nhận sáu RPC đúng quyền và không thiếu mã. Rollback vô hiệu hóa sáu RPC, giữ mã, khóa, audit và lịch sử.
+- Chính sách backup theo rủi ro. Migration tài khoản, phân quyền, phá hủy hoặc dữ liệu rủi ro cao cần recovery point đã xác minh. Thay đổi chỉ giao diện không cần backup database.
+- Lead xác nhận đã cấu hình secret phía server, áp dụng `20261202150000_admin_accounts` và hậu kiểm live PASS với 4 tài khoản, 0 thiếu mã, 0 mã ngoài phạm vi và cả 6 RPC đúng quyền. Lead xác nhận ledger PASS với 5 dòng, `20261202150000 / admin_accounts` có 31 câu lệnh.
+- GET chỉ đọc trên Development xác nhận `admin_accounts` và `admin_account` từ chối Guest (`401`, `42501`). Phiên Preview đã được duyệt xác nhận cả hai RPC từ chối (`403`, `42501`), không có quyền CEP và chỉ đọc được bản mẫu trong phạm vi Wiki chưa xuất bản. Còn nghiệm thu bằng phiên Super Admin, Student, Wiki staff và một hộp thư test được duyệt cho luồng tạo/sửa, khôi phục, khóa/mở khóa và audit. [Runbook](ADMIN002_DEPLOY.md).
+
+## ADMIN-001 — CLOSED trên Development · Số liệu Dashboard 02/12/2026
+
+- Lead nghiệm thu live layout và điều hướng PASS. Dashboard cũ chỉ truy vấn bản sửa với `wiki.read_staff`. Vai trò `super_admin` mặc định có `admin.access` và `core.roles.manage`. Kiểm tra chỉ đọc trên Supabase live thấy RPC hiện tại giới hạn quyền của chính người gọi và `admin_dashboard_metrics` chưa có (`PGRST202`). Truy vấn HEAD dự phòng cho University Wiki trả HTTP 200.
+- Lead đã duyệt phương án RPC Development. Migration `supabase/migrations/20261202090000_admin_dashboard_metrics.sql` kiểm tra quyền và vai trò trong cơ sở dữ liệu. Super Admin nhận bốn số liệu tài khoản email CEP, bốn số liệu Wiki và tối đa năm đăng ký, năm hoạt động RBAC. Wiki staff chỉ nhận số liệu Wiki. Dữ liệu đăng ký gồm tên hiển thị, thời điểm và trạng thái xác minh email. Dữ liệu RBAC gồm thao tác, nhóm dữ liệu và thời điểm.
+- Số liệu tài khoản loại trừ Development Preview dựa trên dấu tin cậy và bảng loại trừ bền vững. Số trường đếm các trường có ít nhất một bản sửa chính thức. Khi RPC chưa được triển khai, Wiki staff tiếp tục đọc số liệu qua RLS hiện hữu. UI phân biệt đang tải, số 0, danh sách rỗng, thiếu quyền, chờ triển khai và lỗi truy vấn.
+- PASS 10/10 Auth/RBAC, PostgreSQL cô lập Development/Production, Chrome với Supabase mô phỏng, lint, typecheck và production build. Chrome kiểm tra một RPC cho Super Admin, trạng thái tải và lỗi, số 0, hoạt động rỗng, quyền bị thu hồi, fallback Wiki, VI/EN/ZH-CN và Light/Dark.
+- Đã chuẩn bị [lệnh triển khai, rollback và nghiệm thu live](ADMIN001_DEPLOY.md). PASS triển khai, hậu kiểm và rollback trên PostgreSQL cô lập. Lịch sử ghi đúng ba câu lệnh và chặn lịch sử khác dự kiến hoặc cấu hình Production. Rollback giữ nguyên số tài khoản và sự kiện RBAC. Checksum backup CORE-002 khớp. Chưa áp dụng migration remote. ADMIN-001 tiếp tục OPEN đến khi nghiệm thu live Dashboard PASS.
+- Trước triển khai, Lead xác nhận preflight live PASS với đúng ba migration nền. Chế độ `-Admin001` tái sử dụng công cụ CORE002C1, thêm `cep_core` và xác minh restore trước khi lưu archive. Thử nghiệm PostgreSQL 17 cô lập PASS mã hóa, checksum, restore và đối chiếu snapshot.
+- Lead xác nhận đã triển khai `20261202090000` và Dashboard live hoạt động. Đã đối chiếu checksum của recovery point `2026-12-02_PRE_ADMIN001_f23664827a40`. GET Development xác nhận RPC từ chối Guest (`401`, `42501`) và Preview đã xác thực (`403`, `42501`). Chờ kiểm tra cấu hình/grant và các phiên Student, Wiki staff, Super Admin theo runbook.
+
+### Admin Center shell
+
+- Dashboard và các route quản trị tại `/[locale]/admin/` dùng phiên Auth và `admin.access`; từng route kiểm tra quyền mô-đun trước khi tải dữ liệu. Portal có liên kết Admin Center dành cho tài khoản đủ quyền.
+- University Wiki hiển thị số bản sửa đã xuất bản, chờ duyệt và bản nháp qua RLS, bỏ mẫu Development Preview. Các mục quản trị chưa triển khai hiển thị trạng thái bằng VI/EN/ZH-CN; lối tắt dẫn tới tính năng đã có.
+- Layout có điều hướng theo nhóm quyền, sidebar thu gọn trên desktop và mở bằng nút trên mobile, breadcrumb, menu tài khoản, đổi ngôn ngữ và Light/Dark.
+- Đã sửa lỗi chuyển route khiến nhãn điều khiển dùng tiếng Việt trên trang tiếng Anh. Bộ thông điệp phía client lấy theo locale của route.
+- PASS lint, typecheck, production build, 10/10 kiểm thử Auth/RBAC và cả hai cấu hình PostgreSQL cô lập. Chrome trên production build với Supabase mô phỏng PASS Guest, Student và Preview, quyền theo vai trò và thu hồi quyền, số liệu Wiki và trạng thái lỗi, bàn phím, VI/EN/ZH-CN, Light/Dark, responsive và hồi quy PORTAL-002.
+- Preview `http://127.0.0.1:46020/[locale]/admin/`. Đã xác minh redirect `307`, đường dẫn quay lại sau đăng nhập và `private, no-store` cho Dashboard và Wiki ở cả ba locale. Chờ nghiệm thu live Supabase với tài khoản quản trị nền tảng và tài khoản có `wiki.read_staff` đã được duyệt.
+
+## PORTAL-002 — CLOSED 02/12/2026
+
+- Trang `/[locale]/account/profile/` dùng chung sidebar, menu tài khoản và dữ liệu theo phiên với dashboard. Hiển thị email, quyền vai trò và ngày đăng ký từ Supabase khi có. Dùng chữ cái đầu cho avatar.
+- Lưu hoặc xóa tên hiển thị qua RLS trên hồ sơ của chính người dùng. Tùy chọn ngôn ngữ lưu vào `profiles.locale` và chuyển trang sang route tương ứng. Theme Sáng/Tối/Theo hệ thống dùng cấu hình `next-themes` hiện có và lưu trên trình duyệt.
+- Đổi mật khẩu xác minh mật khẩu hiện tại qua Supabase Auth, cập nhật trên phiên thành viên đang dùng và dọn phiên xác minh tạm. Khi Supabase yêu cầu phiên mới, dẫn về trang đăng nhập với đường dẫn quay lại cài đặt đã được kiểm tra.
+- PASS lint, typecheck, production build, 10/10 kiểm thử Auth/RBAC và RBAC PostgreSQL cô lập trên cấu hình Development/Production. Chrome trên bản production với Supabase mô phỏng xác minh Guest/Preview, quyền sở hữu, lọc trường ghi, mỗi trang chỉ đọc Auth/Profile/RBAC một lần, đồng bộ menu/dashboard, đổi ngôn ngữ, ba chế độ theme, đổi mật khẩu và đăng nhập lại bằng mật khẩu mới. PASS VI/EN/ZH-CN, bàn phím và responsive.
+- Preview `http://127.0.0.1:46020/[locale]/account/profile/` đã kiểm tra redirect khách trên cả ba locale và quay lại trang cài đặt sau đăng nhập. Lead xác nhận nghiệm thu live Supabase PASS và duyệt đóng PORTAL-002.
+
+## PORTAL-001 — CLOSED 01/12/2026
+
+- Dashboard thành viên tại `/vi/account/`, `/en/account/`, `/zh-cn/account/`. Dùng phiên Auth đã xác minh, giao diện Crimson Editorial, sidebar desktop, menu mobile, menu tài khoản, điều hướng Wiki/Learning và đăng xuất. Hỗ trợ Light/Dark.
+- Tải email từ Supabase Auth, hồ sơ từ `profiles` theo RLS và quyền hiện hành từ `current_permissions()`. Nhãn vai trò phản ánh các quyền đặc trưng của CORE-002. Chỉ hiển thị trạng thái Admin Center khi có `admin.access`. Liên kết module dẫn tới trang đã có.
+- PASS lint, typecheck, production build, 10/10 kiểm thử Auth/RBAC và hai kiểm thử RBAC PostgreSQL cô lập. Chrome trên production build với Supabase mô phỏng PASS chuyển hướng Guest, cách ly Preview, hồ sơ theo phiên, Student/Super Admin, thu hồi quyền, lỗi tải dữ liệu, Wiki/Learning, bàn phím, đăng xuất, 3 locale, 2 theme và 5 chiều rộng từ 320 đến 1440 px.
+- Preview production `http://127.0.0.1:46020` đã xác minh redirect `307` và `private, no-store` trên cả ba locale. Lead đã nghiệm thu live và duyệt đóng PORTAL-001.
+
+## CORE-002 — CLOSED 01/12/2026
+
+- PASS 10/10 kiểm thử Auth guard và shared access contract; PostgreSQL cô lập PASS RBAC, Profile, RLS, Wiki và cách ly Guest, Student, Staff, Super Admin, Development Preview trên cấu hình Development/Production. Tái sử dụng bằng chứng live đã xác nhận tại C.1–C.3 và CORE-001; không thực hiện thêm thao tác ghi remote.
+- PASS lint, typecheck, production build (exit code 0). Rà soát server-only helpers, phiên xác minh, Origin, quyền theo request, giới hạn dữ liệu Profile, RLS, audit và cách ly Preview.
+- PASS quét working tree và nội dung lịch sử Git. Kết quả khớp trước đó chỉ nằm trong metadata tác giả/committer của bốn commit. Không phát hiện credential trong nội dung commit. `.env.local` và `.qa/` được ignore. Backup đã kiểm chứng nằm ngoài repository.
+- Lead xác nhận `M_ID` không còn tái hiện sau khi xử lý môi trường trình duyệt. Không cần sửa mã CEP cho lỗi này.
+
+## Roadmap nền tảng chung — Lead đã duyệt 01/12/2026
+
+Sau CORE-002, hoàn thành theo thứ tự trước khi bàn giao Learning:
+
+1. PORTAL-001 — Shared User Portal layout và navigation.
+2. PORTAL-002 — Profile và Account Settings có chức năng thực.
+3. ADMIN-001 — Protected Admin Center layout và Dashboard.
+4. ADMIN-002 — User Management.
+5. ADMIN-003 — Role Management và RBAC Audit.
+6. CORE-003 — Nghiệm thu tích hợp.
+7. GIT-002 — Review và merge main theo phê duyệt của Lead.
+8. TEAM-001 — Bàn giao Learning Developer.
+
+Mọi UI mới tuân thủ CEP Crimson Editorial Design System, responsive, VI/EN/ZH-CN và Light/Dark. Dùng chung Auth, Profile, RBAC và các permission helpers.
+
+## CORE-002C — CLOSED trên Development
+
+- CORE-002C.3 CLOSED (01/12/2026). PASS bootstrap Super Admin duy nhất trên Development, xác minh danh tính/Auth, Profile, Student, mapping quyền, audit INSERT, quyền thực tế qua phiên Auth, fingerprint tài khoản khác, cách ly Preview và chống leo thang quyền.
+
+- CORE-002C.1 CLOSED. Lead xác nhận PASS preflight remote, backup mã hóa, kiểm tra toàn vẹn, restore cô lập và đối chiếu nguồn.
+- CORE-002C.2 đã được duyệt riêng cho Development `ljsdatzmtqltlevobzif`. Migration `20261201090000_shared_profile_rbac.sql` đã đối chiếu SHA-256. Kiểm thử cục bộ PASS Auth guards 4/4, access contract 6/6, Wiki/RBAC trên cả hai cấu hình cơ sở dữ liệu cô lập, lint và typecheck. Luồng thử nghiệm xác minh signup phát sinh, restore bản sao lưu mới, ghi đủ 51 câu lệnh vào migration history và dừng khi fingerprint backup lệch.
+- Chrome với Auth mock PASS trong workspace cô lập sau khi form hydrate: chuyển hướng khách, cách ly Preview, đăng nhập, đổi ngôn ngữ, đăng xuất và tải trang Wiki. Lần gửi form trước hydration nhận `Origin: null`.
+- CORE-002C.2 CLOSED (01/12/2026). Lead xác nhận live deployment PASS, migration `20261201090000` đã commit trên Development. Tại thời điểm nghiệm thu: 4 Auth user đã xác minh, 3 profile, 3 Student và 1 Preview được cách ly. Backup đã kiểm chứng được giữ nguyên. Chưa bootstrap Super Admin.
+
+## CORE-002B — Chuẩn bị cục bộ, chờ nghiệm thu remote
+
+- Baseline af81813. Migration 20261201090000_shared_profile_rbac.sql tạo Profile, Student, RBAC theo module, audit, trigger/backfill và compatibility Wiki; chặn tự cấp quyền và tự publish revision đã tham gia. Preview dùng membership riêng và exclusion bền vững. Có server-only access helpers, bootstrap Super Admin và hướng dẫn preflight/recovery trong CORE002_SETUP.md.
+- PostgreSQL cô lập PASS cả Development và Production, gồm rollback khi overlap Preview/Staff, provisioning/backfill, ownership, grants, nhiều role, revoke, audit, tự publish bị từ chối, publication/versioning và Auth cascade. Server access contract PASS 6/6; Auth guard hồi quy PASS 4/4. Lint, typecheck, production build PASS.
+- Hồi quy Chrome với mock chưa chạy được: build workspace cô lập bị EPERM khi mkdir _global-error.segments/_global-error; phương án workspace mới bị EPERM khi tạo junction public. Không ghi PASS cho browser.
+- Chưa kiểm tra schema/membership remote vì MCP OAuth đang lỗi theo trạng thái đã ghi nhận; chưa chạy migration remote hoặc bootstrap. Lead kiểm tra SQL preflight và duyệt trước khi triển khai. Chưa commit/push.
+
 ## CORE-001 — Hoàn thành 01/12/2026
 
 - Đã đặt `CEP_AUTH_SITE_URL=http://127.0.0.1:3000` và UUID đã xác minh của tài khoản Preview trong `.env.local` (Git ignore). Instance Auth mặc định chạy với `CEP_WIKI_DEV_PREVIEW=0`.
