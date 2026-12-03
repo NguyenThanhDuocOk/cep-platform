@@ -2,11 +2,12 @@
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ThemeProvider } from 'next-themes';
+import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { GitCompareArrows, X } from 'lucide-react';
 import { Modal } from '@/components/ui/modal';
 import { schoolLabel, classifications, degrees, institutionTypes, type University } from '@/features/universities/catalog';
-import type { Locale } from '@/i18n/config';
+import { isAdminPath, type Locale } from '@/i18n/config';
 
 type StoreKey = 'favorites' | 'compare';
 const eventName = 'cep:preferences';
@@ -63,7 +64,22 @@ function toggle(items: string[], slug: string) {
   return items.includes(slug) ? items.filter((item) => item !== slug) : [...items, slug];
 }
 
-export function SiteProviders({ children }: { children: ReactNode }) {
+export function SiteProviders({ children, publicHeader, publicFooter }: {
+  children: ReactNode; publicHeader: ReactNode; publicFooter: ReactNode;
+}) {
+  const admin = isAdminPath(usePathname());
+  return <ThemeProvider attribute="data-theme" defaultTheme="light" enableSystem storageKey="cep:theme" disableTransitionOnChange>
+    {admin ? children : <PublicSiteProviders>
+      <div className="page-frame" id="page-top">
+        {publicHeader}
+        <main id="main-content" tabIndex={-1}>{children}</main>
+        {publicFooter}
+      </div>
+    </PublicSiteProviders>}
+  </ThemeProvider>;
+}
+
+function PublicSiteProviders({ children }: { children: ReactNode }) {
   const t = useTranslations();
   const locale = useLocale() as Locale;
   const favorites = useIds('favorites');
@@ -97,7 +113,6 @@ export function SiteProviders({ children }: { children: ReactNode }) {
   ];
 
   return (
-    <ThemeProvider attribute="data-theme" defaultTheme="light" enableSystem storageKey="cep:theme" disableTransitionOnChange>
       <SiteContext.Provider value={{
         favorites, compared, openPreview: setDialog,
         toggleFavorite: (slug) => write('favorites', toggle(favorites, slug)),
@@ -139,6 +154,5 @@ export function SiteProviders({ children }: { children: ReactNode }) {
           </Modal>
         )}
       </SiteContext.Provider>
-    </ThemeProvider>
   );
 }

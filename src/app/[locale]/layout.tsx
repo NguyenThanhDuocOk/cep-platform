@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { getMessages, getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { isLocale, locales } from '@/i18n/config';
 import { PublicLayout } from '@/components/layout/public-layout';
-import { SiteProviders } from '@/components/layout/site-providers';
 import '../globals.css';
 
 type Props = Readonly<{ children: React.ReactNode; params: Promise<{ locale: string }> }>;
@@ -32,13 +31,12 @@ export default async function LocaleLayout({ children, params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
+  const messages = await getMessages({ locale });
   return (
     <html lang={locale === 'zh-cn' ? 'zh-CN' : locale} suppressHydrationWarning>
       <body>
-        <NextIntlClientProvider locale={locale} timeZone="Asia/Ho_Chi_Minh">
-          <SiteProviders>
-            <PublicLayout>{children}</PublicLayout>
-          </SiteProviders>
+        <NextIntlClientProvider locale={locale} messages={messages} timeZone="Asia/Ho_Chi_Minh">
+          <PublicLayout locale={locale}>{children}</PublicLayout>
         </NextIntlClientProvider>
       </body>
     </html>

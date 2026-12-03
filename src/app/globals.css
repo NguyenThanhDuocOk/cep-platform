@@ -366,6 +366,12 @@ tbody tr:last-child > * { border-bottom: 0; }
   .header-actions .icon-button { min-width: 44px; }
 }
 
+@media (max-width: 359px) {
+  .site-header .login-button { width: 44px; padding: 0; }
+  .site-header .login-button svg { display: block; }
+  .site-header .login-button span { display: none; }
+}
+
 @media (min-width: 600px) {
   .listing-filter { padding: 21px; }
   .school-grid, .scholarship-grid, .advanced-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -1,20 +1,21 @@
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { isLocale } from '@/i18n/config';
-import { AuthForm } from '@/features/auth/auth-form';
-import { requireUser } from '@/features/auth/session';
+import { MemberPortal } from '@/features/portal/member-dashboard';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AccountPage({ params }: { params: Promise<{ locale: string }> }) {
+type Props = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const user = await requireUser(locale);
-  const t = await getTranslations({ locale, namespace: 'auth' });
+  const t = await getTranslations({ locale, namespace: 'portal' });
+  return { title: t('dashboard') };
+}
 
-  return <section className="container auth-panel">
-    <h1>{t('account')}</h1>
-    <p className="muted">{user.email}</p>
-    <AuthForm locale={locale} operation="logout" />
-  </section>;
+export default async function AccountPage({ params }: Props) {
+  const { locale } = await params;
+  if (!isLocale(locale)) notFound();
+  return <MemberPortal locale={locale} section="dashboard" />;
 }

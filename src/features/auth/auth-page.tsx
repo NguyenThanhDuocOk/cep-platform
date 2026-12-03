@@ -13,7 +13,7 @@ export type AuthPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export async function AuthPage({ params, searchParams, operation }: AuthPageProps & { operation: Exclude<AuthOperation, 'logout'> }) {
+export async function AuthPage({ params, searchParams, operation }: AuthPageProps & { operation: Exclude<AuthOperation, 'logout' | 'change'> }) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const query = await searchParams;

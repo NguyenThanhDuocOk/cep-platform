@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { authConfig, authCookieOptions, createStagedClient, createUserClient, isSessionCookie, type AuthConfig } from '@/lib/supabase/server';
 import { isLocale, localPath, type Locale } from '@/i18n/config';
 import { safeNext, tokenHash, type AuthOperation, type AuthResult } from './model';
-import { isCepUser, isPreviewEmail } from './session';
+import { isCepUser, isPreviewEmail, readSessionPermissions, readUserContext } from './session';
 
 const recoveryMaxAge = 10 * 60;
 
@@ -22,8 +22,8 @@ function formEmail(form: FormData) {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
-function formPassword(form: FormData, minimum: number) {
-  const value = form.get('password');
+function formPassword(form: FormData, minimum: number, field = 'password') {
+  const value = form.get(field);
   return typeof value === 'string' && Buffer.byteLength(value, 'utf8') <= 72 && [...value].length >= minimum ? value : null;
 }
 
@@ -31,9 +31,43 @@ function authFailure(status?: number): AuthResult {
   return status === 429 ? 'rateLimited' : 'unavailable';
 }
 
+async function changePassword(config: AuthConfig, form: FormData): Promise<AuthResult> {
+  const current = formPassword(form, 1, 'currentPassword');
+  const password = formPassword(form, 12);
+  if (!current || !password) return 'passwordInputInvalid';
+  if (password !== form.get('passwordConfirmation')) return 'passwordMismatch';
+  if (password === current) return 'samePassword';
+
+  const context = await readUserContext(true);
+  if (!context) return 'freshSignIn';
+  const { client: verifier } = createStagedClient(config);
+  const { data, error } = await verifier.auth.signInWithPassword({ email: context.user.email, password: current });
+  if (error) return error.code === 'invalid_credentials' ? 'currentPasswordIncorrect' : authFailure(error.status);
+  if (!data.session) return 'freshSignIn';
+
+  try {
+    if (!isCepUser(config, data.user) || data.user.id !== context.user.id) return 'freshSignIn';
+    const { error: updateError } = await context.client.auth.updateUser({ password, current_password: current });
+    if (!updateError) return 'passwordChanged';
+    if (updateError.name === 'AuthSessionMissingError') return 'freshSignIn';
+    switch (updateError.code) {
+      case 'same_password': return 'samePassword';
+      case 'weak_password': return 'passwordRejected';
+      case 'current_password_mismatch': return 'currentPasswordIncorrect';
+      case 'reauthentication_needed':
+      case 'session_expired':
+      case 'session_not_found': return 'freshSignIn';
+      default: return authFailure(updateError.status);
+    }
+  } finally {
+    await verifier.auth.signOut({ scope: 'local' }).catch(() => undefined);
+  }
+}
+
 export async function authAction(locale: Locale, operation: AuthOperation, _previous: AuthResult | null, form: FormData): Promise<AuthResult> {
   const config = authConfig();
   if (!config || !isLocale(locale) || (await headers()).get('origin') !== config.origin) return 'unavailable';
+  if (operation === 'change') return changePassword(config, form);
 
   const store = await cookies();
   const cookieOptions = authCookieOptions(config);
@@ -47,7 +81,7 @@ export async function authAction(locale: Locale, operation: AuthOperation, _prev
       const { data, error } = await staged.client.auth.signInWithPassword({ email, password });
       if (error) return error.status === 400 || error.status === 401 || error.status === 422
         ? 'invalidCredentials' : authFailure(error.status);
-      if (!data.session || !isCepUser(config, data.user)) {
+      if (!data.session || !isCepUser(config, data.user) || !(await readSessionPermissions(staged.client))?.length) {
         if (data.session) await staged.client.auth.signOut({ scope: 'local' });
         return 'invalidCredentials';
       }
@@ -84,8 +118,9 @@ export async function authAction(locale: Locale, operation: AuthOperation, _prev
       const { client } = createStagedClient(config);
       const { data, error } = await client.auth.verifyOtp({ token_hash: token, type: 'email' });
       if (error) return error.status === 429 || (error.status ?? 500) >= 500 ? authFailure(error.status) : 'invalidLink';
+      const eligible = data.session && isCepUser(config, data.user) && (await readSessionPermissions(client))?.length;
       if (data.session) await client.auth.signOut({ scope: 'local' });
-      if (!isCepUser(config, data.user)) return 'invalidLink';
+      if (!eligible) return 'invalidLink';
       redirect(`${localPath(locale, '/login')}?verified=1`);
     }
     case 'recover': {
@@ -103,7 +138,7 @@ export async function authAction(locale: Locale, operation: AuthOperation, _prev
       const { data, error } = await client.auth.verifyOtp({ token_hash: token, type: 'recovery' });
       if (error && (error.status === 429 || (error.status ?? 500) >= 500)) return authFailure(error.status);
       store.set(config.recoveryCookie, '', { ...cookieOptions, maxAge: 0 });
-      if (error || !data.session || !isCepUser(config, data.user)) {
+      if (error || !data.session || !isCepUser(config, data.user) || !(await readSessionPermissions(client))?.length) {
         if (data.session) await client.auth.signOut({ scope: 'local' });
         return 'invalidLink';
       }
