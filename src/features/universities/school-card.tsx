@@ -29,7 +29,7 @@ export function SchoolCard({ school, locale }: { school: University; locale: Loc
         <h3><Link href={href}>{school.name[locale]}</Link></h3>
         <p className="school-alternate" lang={locale === 'zh-cn' ? 'en' : 'zh-CN'}>{alternate}</p>
         <p className="school-location"><MapPin size={15} />{schoolLabel(school, 'city', school.city)[locale]}</p>
-        <p className="school-description" lang={locale === 'vi' ? 'vi' : undefined}>{school.details?.overview[locale] || t('notVerified')}</p>
+        <p className="school-description" lang={locale === 'vi' ? 'vi' : undefined}>{(school.overview ?? school.details?.overview)?.[locale] || t('notVerified')}</p>
         <div className="school-card-footer">
           <Link href={href} className="text-link">{t('details')}</Link>
           <SchoolActions slug={school.slug} variant="compare" />

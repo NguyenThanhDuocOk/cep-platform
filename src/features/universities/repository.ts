@@ -16,6 +16,7 @@ type Revision = {
 };
 type Translation = { revision_id: string; locale: keyof Localized; name: string; overview: string | null; student_life: string | null };
 type Child<T> = T & { revision_id: string };
+type RevisionScope = { column: 'revision_id'; values: string[] };
 
 function createDb(url: string, key: string) {
   return createClient(url, key, {
@@ -82,6 +83,19 @@ const localized = (translations: Translation[], field: 'name' | 'overview' | 'st
   'zh-cn': translations.find(row => row.locale === 'zh-cn')?.[field] ?? '',
 });
 
+// Cards and filters don't use these tables. Detail and comparison retain the full record.
+async function readDetailRows(scope: RevisionScope) {
+  const [cycles, requirements, costs, housing, documents, sources] = await Promise.all([
+    rows<Child<UniversityDetails['cycles'][number]>>('admission_cycles', 'id,revision_id,program_id,admission_year,label,opens_on,closes_on,source_id', scope),
+    rows<Child<UniversityDetails['requirements'][number]>>('admission_requirements', 'id,revision_id,cycle_id,requirement,source_id', scope),
+    rows<Child<UniversityDetails['costs'][number]>>('cost_items', 'id,revision_id,cycle_id,category,label,amount,currency,period,source_id', scope),
+    rows<Child<UniversityDetails['housing'][number]>>('housing_options', 'id,revision_id,name,details,source_id', scope),
+    rows<Child<UniversityDetails['documents'][number]>>('required_documents', 'id,revision_id,cycle_id,name,details,source_id', scope),
+    rows<Child<UniversityDetails['sources'][number]>>('content_sources', 'id,revision_id,url,title,applicable_year,verified_at', scope),
+  ]);
+  return { cycles, requirements, costs, housing, documents, sources };
+}
+
 async function load(slugs?: string[]): Promise<University[]> {
   const { preview } = await client();
   const schools = await rows<SchoolRow>('universities', 'id,slug,published_revision_id', slugs ? { column: 'slug', values: slugs } : undefined);
@@ -92,36 +106,35 @@ async function load(slugs?: string[]): Promise<University[]> {
     return revision ? [{ school: s, revision }] : [];
   });
   if (!selected.length) return [];
-  const scope = { column: 'revision_id', values: selected.map(s => s.revision.id) };
-  const [translations, cities, provinces, majors, programs, cycles, requirements, scholarships, costs, housing, documents, media, sources] = await Promise.all([
+  const scope: RevisionScope = { column: 'revision_id', values: selected.map(s => s.revision.id) };
+  const [translations, cities, provinces, majors, programs, scholarships, media, detailRows] = await Promise.all([
     rows<Translation>('university_translations', 'id,revision_id,locale,name,overview,student_life', scope),
     rows<CityRow>('cities', 'id,code,names,province_id'),
     rows<NamedRow>('provinces', 'id,code,names'),
     rows<NamedRow>('majors', 'id,code,names'),
     rows<Child<UniversityDetails['programs'][number]>>('programs', 'id,revision_id,major_id,name,degree_code,instruction_codes,duration_months,source_id', scope),
-    rows<Child<UniversityDetails['cycles'][number]>>('admission_cycles', 'id,revision_id,program_id,admission_year,label,opens_on,closes_on,source_id', scope),
-    rows<Child<UniversityDetails['requirements'][number]>>('admission_requirements', 'id,revision_id,cycle_id,requirement,source_id', scope),
     rows<Child<UniversityDetails['scholarships'][number]>>('scholarships', 'id,revision_id,cycle_id,type_code,name,details,source_id', scope),
-    rows<Child<UniversityDetails['costs'][number]>>('cost_items', 'id,revision_id,cycle_id,category,label,amount,currency,period,source_id', scope),
-    rows<Child<UniversityDetails['housing'][number]>>('housing_options', 'id,revision_id,name,details,source_id', scope),
-    rows<Child<UniversityDetails['documents'][number]>>('required_documents', 'id,revision_id,cycle_id,name,details,source_id', scope),
     rows<Child<UniversityDetails['media'][number]>>('university_media', 'id,revision_id,kind,asset_url,is_illustrative,position,alt_text,source_id', scope),
-    rows<Child<UniversityDetails['sources'][number]>>('content_sources', 'id,revision_id,url,title,applicable_year,verified_at', scope),
+    slugs ? readDetailRows(scope) : null,
   ]);
   return selected.sort((a,b) => (a.revision.display_order ?? Infinity) - (b.revision.display_order ?? Infinity) || a.school.slug.localeCompare(b.school.slug)).map(({ school, revision: r }) => {
     const forRevision = <T extends { revision_id: string },>(items: T[]) => items.filter(item => item.revision_id === r.id);
     const tx = forRevision(translations);
     const city = cities.find(c => c.id === r.city_id);
     const province = provinces.find(p => p.id === city?.province_id);
-    const details: UniversityDetails = {
-      overview: localized(tx, 'overview'), studentLife: localized(tx, 'student_life'),
-      programs: forRevision(programs), cycles: forRevision(cycles), requirements: forRevision(requirements),
-      scholarships: forRevision(scholarships), costs: forRevision(costs), housing: forRevision(housing),
-      documents: forRevision(documents), media: forRevision(media).sort((a,b) => a.position - b.position), sources: forRevision(sources),
-    };
-    const cover = details.media.find(m => m.kind === 'cover');
-    const wide = details.media.find(m => m.kind === 'wide_cover');
-    const majorCodes = unique(details.programs.flatMap(p => majors.find(m => m.id === p.major_id)?.code ?? []));
+    const overview = localized(tx, 'overview');
+    const schoolPrograms = forRevision(programs);
+    const schoolScholarships = forRevision(scholarships);
+    const schoolMedia = forRevision(media).sort((a,b) => a.position - b.position);
+    const details: UniversityDetails | undefined = detailRows ? {
+      overview, studentLife: localized(tx, 'student_life'), programs: schoolPrograms,
+      cycles: forRevision(detailRows.cycles), requirements: forRevision(detailRows.requirements), scholarships: schoolScholarships,
+      costs: forRevision(detailRows.costs), housing: forRevision(detailRows.housing), documents: forRevision(detailRows.documents),
+      media: schoolMedia, sources: forRevision(detailRows.sources),
+    } : undefined;
+    const cover = schoolMedia.find(m => m.kind === 'cover');
+    const wide = schoolMedia.find(m => m.kind === 'wide_cover');
+    const majorCodes = unique(schoolPrograms.flatMap(p => majors.find(m => m.id === p.major_id)?.code ?? []));
     const filters = r.development_sample ? r.sample_filters : null;
     const labels: Partial<Record<Filter, Record<string, Localized>>> = {
       city: city ? { [city.code]: city.names } : {},
@@ -131,13 +144,13 @@ async function load(slugs?: string[]): Promise<University[]> {
     return {
       slug: school.slug, name: localized(tx, 'name'), city: city?.code ?? '', province: province?.code ?? '',
       classification: r.classification_codes, institutionType: r.institution_type,
-      degree: filters?.degree ?? unique(details.programs.map(p => p.degree_code)),
+      degree: filters?.degree ?? unique(schoolPrograms.map(p => p.degree_code)),
       major: filters?.major ?? majorCodes,
-      instruction: filters?.instruction ?? unique(details.programs.flatMap(p => p.instruction_codes)),
-      scholarshipType: filters?.scholarshipType ?? unique(details.scholarships.map(s => s.type_code)),
+      instruction: filters?.instruction ?? unique(schoolPrograms.flatMap(p => p.instruction_codes)),
+      scholarshipType: filters?.scholarshipType ?? unique(schoolScholarships.map(s => s.type_code)),
       cover: 0, coverUrl: cover?.asset_url, wideCover: wide?.asset_url, illustrative: cover?.is_illustrative ?? false,
-      website: r.official_website ?? undefined, description: details.overview.vi, foundedYear: r.founded_year ?? undefined,
-      featuredRank: r.featured_rank ?? undefined, labels, details,
+      website: r.official_website ?? undefined, description: overview.vi, foundedYear: r.founded_year ?? undefined,
+      featuredRank: r.featured_rank ?? undefined, labels, ...(details ? { details } : { overview }),
       source: { status: r.development_sample ? 'sample' : 'published' },
     };
   });

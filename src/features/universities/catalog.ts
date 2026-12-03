@@ -88,6 +88,7 @@ export type University = {
   wideCover?: string;
   website?: string;
   description: string;
+  overview?: Localized;
   source: { status: 'sample' | 'published'; admissionYear?: number; verifiedAt?: string };
   coverUrl?: string;
   illustrative?: boolean;
