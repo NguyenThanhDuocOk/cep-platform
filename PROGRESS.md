@@ -1,5 +1,25 @@
 # Tiến độ CEP V0.1
 
+## Learning · tiến độ, bài nộp và chấm điểm · 06/12/2026
+
+- Mục lục hiển thị tiến độ và dẫn tới bài học tiếp theo. Học viên chủ động đánh dấu đang học, hoàn thành hoặc học lại theo phiên bản, nộp câu trả lời văn bản, xem lịch sử và nộp lại sau khi được chấm. Portal hiển thị 10 lượt nộp gần nhất. Giao diện có VI/EN/ZH-CN.
+- Quy ước local cần Lead xác nhận khi nghiệm thu. Người có quyền learning.publish được chấm bài của người khác trên thang 0–100 kèm nhận xét. Hàng chờ lấy tối đa 50 bài cũ nhất mỗi lượt, ẩn mã học viên. RPC kiểm tra quyền, từ chối trùng lượt nộp và chấm lại. Xem README.md.
+- PASS lint, typecheck, production build Node 22 và PostgreSQL cô lập với Auth/Storage mô phỏng. Chrome với Supabase mô phỏng PASS đăng nhập, tạo và sửa nháp, gửi PDF thử, gửi duyệt, xuất bản, mục lục, hoàn thành, nộp bài, chấm, xem nhận xét và nút nộp lại, lịch sử Portal ở 360 px. Kiểm thử SQL xác minh lần nộp lại. Chrome bản build PASS 4 bài thử × 3 locale, 320 px, bàn phím, reduced motion, chuyển khách khỏi Admin và 404.
+- Development ngày 06/12 trả 404 PGRST205 cho learning_lessons. Ba migration Learning chưa được áp dụng trong phiên này. Máy chỉ có URL và publishable key trong .env.local. Tiếp tục với cấu hình Auth, phê duyệt triển khai Development, kiểm tra tài khoản thật, Storage và các lượt nộp trên Development.
+
+## Learning · chỉnh sửa bài nháp · 05/12/2026
+
+- Tác giả có quyền `learning.edit` có thể sửa chương, tiêu đề, mục tiêu, nguồn và nội dung của bản nháp trong Admin Learning. Khi hai tab cùng sửa, lần lưu từ phiên bản cũ bị từ chối. Form giữ nội dung vừa nhập để tác giả sao chép trước khi tải lại. Thông báo hỗ trợ VI/EN/ZH-CN.
+- PASS lint, typecheck, production build và kiểm thử PostgreSQL cô lập cho lưu đúng phiên bản, xung đột, quyền tác giả, thu hồi quyền, ràng buộc dữ liệu và khóa sửa sau khi gửi duyệt. Chrome PASS hồi quy Learning công khai ở 3 locale, 320 px, bàn phím và chuyển khách khỏi Admin.
+- Chưa nghiệm thu form sửa bằng phiên biên tập viên trên Chrome. Lệnh khởi chạy môi trường Auth mô phỏng cho lượt kiểm này bị công cụ chặn. Hai migration Learning đang ở local. Điểm tiếp tục là nghiệm thu Development với tài khoản biên tập và tài khoản duyệt riêng, gồm chỉnh sửa, tải học liệu, gửi duyệt và xuất bản.
+
+## Learning M1 · nhánh local · 05/12/2026
+
+- Trang Learning mở bốn mục lục HSK, HSKK, CSCA và IELTS. Mỗi hướng có một bài thử biên soạn trong ứng dụng với câu luyện và lời giải bằng VI/EN/ZH-CN. Hai bài tiếng Trung dùng giọng đọc của thiết bị và có bản chép lời. Mục lục đọc các bài đã xuất bản từ Supabase và báo riêng lỗi truy vấn.
+- Admin Learning dùng quyền CEP hiện có để tạo bản nháp, tải PDF/MP4/MP3 (50 MiB/file), gửi duyệt, xem học liệu và xuất bản bản thay thế. Migration tạo bảng phiên bản bài, Storage riêng tư, RLS và giao dịch duyệt. Bản này chưa lưu tiến độ hay bài nộp cá nhân.
+- PASS lint, typecheck, production build (Node 22). Chrome local PASS điều hướng, mở lời giải bằng bàn phím, 4 bài × 3 locale, 320 px, reduced motion, chuyển Guest khỏi Admin và 404 cho lộ trình sai. PostgreSQL cô lập (PGlite, mô phỏng Auth/Storage) PASS chính sách tải file, cách ly draft, kiểm tra file thiếu, chặn tự duyệt, thay thế nguyên tử và giữ file khi sửa bài.
+- Supabase Development trả HTTP 404 khi đọc bảng Learning ngày 05/12. Migration chưa áp dụng từ nhánh local. Bước nghiệm thu tiếp theo là áp dụng migration vào môi trường được duyệt, cấu hình Auth Development theo AUTH_SETUP.md và kiểm tra lượt upload/xuất bản thực bằng hai tài khoản Learning riêng.
+
 ## Phase 05 · 03/12/2026
 
 - ADMIN-001, ADMIN-002 và ADMIN-003 đã **CLOSED**. **VERIFIED BY LEAD**: nghiệm thu live Admin Center trên Development đạt 12/12, sáu mục migration kết thúc bằng `20261203100000 / admin_roles_audit / 10 câu lệnh`, recovery point mã hóa đã được kiểm chứng và Supabase Admin Secret đã được cấu hình riêng phía server. Nguồn là xác nhận của Lead trong brief Phase 05. Không lặp thao tác live đã nghiệm thu.

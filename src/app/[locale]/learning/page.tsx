@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { Breadcrumb } from '@/components/layout/public-layout';
@@ -27,13 +28,13 @@ export default async function LearningPage({ params }: Props) {
       <LearningSection locale={locale} preview />
       <section className="learning-programs" id="chuong-trinh" aria-labelledby="tracks-heading">
         <h2 id="tracks-heading">{t('learningTracks')}</h2>
-        <p>{t('learningPreview')}</p>
         <div className="learning-program-grid">
           {learningTracks.map(({ id, label, icon: Icon, description }) => (
             <article key={id} id={id} tabIndex={-1}>
               <Icon size={28} aria-hidden="true" />
-              <h3>{label}</h3>
+              <h3><Link href={`/${locale}/learning/${id}/`}>{label}</Link></h3>
               <p>{t(description)}</p>
+              <Link className="button button-outline" href={`/${locale}/learning/${id}/`}>{t('study.outline')}</Link>
             </article>
           ))}
         </div>

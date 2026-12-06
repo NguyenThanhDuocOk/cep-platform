@@ -1,0 +1,109 @@
+import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
+import { readUserContext } from '@/features/auth/session';
+import { localPath, type Locale } from '@/i18n/config';
+import { ActivityForm } from './activity-form';
+import type { Track } from './model';
+import './learning.css';
+
+type Attempt = {
+  id: string; track: Track; lesson_key: string; attempt: number; answer: string;
+  submitted_at: string; score: number | null; feedback: string | null;
+};
+
+const attemptFields = 'id,track,lesson_key,attempt,answer,submitted_at,score,feedback';
+
+async function AttemptHistory({ items, locale }: { items: Attempt[]; locale: Locale }) {
+  const t = await getTranslations('study');
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
+  return <div className="study-history">{items.map(item =>
+    <details key={item.id}>
+      <summary>{item.track.toUpperCase()} · {t('attempt', { number: item.attempt })} · {date.format(new Date(item.submitted_at))}
+        {' · '}{item.score === null ? t('waiting') : item.score + '/100'}</summary>
+      <p className="lesson-text">{item.answer}</p>
+      {item.feedback && <p className="lesson-text"><strong>{t('feedback')}</strong> · {item.feedback}</p>}
+    </details>
+  )}</div>;
+}
+
+export async function LessonActivity({ locale, track, lesson }: { locale: Locale; track: Track; lesson: string }) {
+  const t = await getTranslations('study');
+  const ctx = await readUserContext();
+  if (!ctx) return <Link href={localPath(locale, '/login')}>{t('signIn')}</Link>;
+  if (!ctx.permissions.includes('learning.study')) return null;
+  const [progress, attempts] = await Promise.all([
+    ctx.client.from('learning_progress').select('completed').eq('track', track).eq('lesson_key', lesson).maybeSingle(),
+    ctx.client.from('learning_attempts').select(attemptFields).eq('track', track).eq('lesson_key', lesson)
+      .order('attempt', { ascending: false }).returns<Attempt[]>(),
+  ]);
+  if (progress.error || attempts.error) return <p role="alert">{t('activityUnavailable')}</p>;
+  const latest = attempts.data[0];
+  const completed = progress.data?.completed;
+  return <section className="lesson-card">
+    <h2>{t('myWork')}</h2>
+    <p role="status">{completed === undefined ? t('newLesson') : t(completed ? 'done' : 'inProgress')}
+      {latest && ' · ' + (latest.score === null ? t('waiting') : latest.score + '/100')}</p>
+    <ActivityForm track={track} lesson={lesson} attempt={latest?.attempt ?? 0}
+      completed={completed} waiting={latest?.score === null}/>
+    <AttemptHistory items={attempts.data} locale={locale}/>
+  </section>;
+}
+
+export async function CourseProgress({ track, keys, path }: { track: Track; keys: string[]; path: string }) {
+  const ctx = await readUserContext();
+  if (!ctx?.permissions.includes('learning.study')) return null;
+  const t = await getTranslations('study');
+  const { data, error } = await ctx.client.from('learning_progress').select('lesson_key,completed')
+    .eq('track', track).order('updated_at', { ascending: false });
+  if (error) return <p role="alert">{t('activityUnavailable')}</p>;
+  const active = data.filter(row => keys.includes(row.lesson_key));
+  const done = active.filter(row => row.completed).length;
+  const next = active.find(row => !row.completed)?.lesson_key ?? keys.find(key => !active.some(row => row.lesson_key === key));
+  return <section className="lesson-card">
+    <h2>{t('progress', { done, total: keys.length })}</h2>
+    <progress aria-label={t('myWork')} max={keys.length} value={done}/>
+    {next && <p><Link href={path + next + '/'}>{t('continue')}</Link></p>}
+  </section>;
+}
+
+export async function RecentWork({ locale }: { locale: Locale }) {
+  const ctx = await readUserContext();
+  if (!ctx?.permissions.includes('learning.study')) return null;
+  const t = await getTranslations('study');
+  const { data, error } = await ctx.client.from('learning_attempts')
+    .select(attemptFields + ',learning_progress(title)').order('submitted_at', { ascending: false })
+    .limit(10).returns<(Attempt & { learning_progress: { title: string } })[]>();
+  return <section className="portal-card">
+    <h2>{t('recent')}</h2>
+    {error ? <p role="alert">{t('activityUnavailable')}</p> : data.length === 0 ? <p>{t('noWork')}</p> :
+      data.map(item => <div key={item.id}>
+        <Link href={localPath(locale, '/learning/' + item.track)}>
+          {item.learning_progress.title || t(`samples.${item.track}.title`)}
+        </Link>
+        <AttemptHistory items={[item]} locale={locale}/>
+      </div>)}
+  </section>;
+}
+
+export async function GradingQueue() {
+  const ctx = await readUserContext();
+  if (!ctx?.permissions.includes('learning.publish')) return null;
+  const t = await getTranslations('study');
+  type Pending = Pick<Attempt, 'id' | 'track' | 'attempt' | 'answer'> & { title: string; body: string | null };
+  const { data: queue, error } = await ctx.client.rpc('learning_queue');
+  if (error || !Array.isArray(queue)) return <p role="alert">{t('activityUnavailable')}</p>;
+  const data: Pending[] = queue;
+  return <details className="lesson-card">
+    <summary>{t('queue')}</summary>
+    {!data.length && <p>{t('clear')}</p>}
+    {data.map(item => <section className="lesson-card" key={item.id}>
+      <h3>{item.track.toUpperCase()} · {item.title || t(`samples.${item.track}.title`)}</h3>
+      <details><summary>{t('exercise')}</summary>
+        <p className="lesson-text">{item.body || t(`samples.${item.track}.prompt`)}</p>
+      </details>
+      <h4>{t('attempt', { number: item.attempt })}</h4>
+      <p className="lesson-text">{item.answer}</p>
+      <ActivityForm submission={item.id}/>
+    </section>)}
+  </details>;
+}

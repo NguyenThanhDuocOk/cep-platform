@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { ArrowUpRight, BookOpen, GraduationCap, LayoutDashboard, Settings, ShieldCheck } from 'lucide-react';
 import { getCurrentPermissions, getCurrentProfile, type Permission } from '@/features/auth/access';
+import { RecentWork } from '@/features/learning/activity';
 import { AuthForm } from '@/features/auth/auth-form';
 import { requireUser } from '@/features/auth/session';
 import { localPath, type Locale } from '@/i18n/config';
@@ -126,6 +127,7 @@ async function PortalContent({ locale, section, languageSaved, user, t }: Portal
           </section>
         </>}
       </div>
+      {!settings && <Suspense fallback={null}><RecentWork locale={locale}/></Suspense>}
       {!settings && <section className="portal-modules" aria-labelledby="portal-modules-title">
         <h2 id="portal-modules-title">{t('explore')}</h2>
         <div className="portal-details">

@@ -54,7 +54,7 @@ export function Header() {
   const learning = localPath(locale, '/learning');
   const onHome = pathname === home || pathname === home.slice(0, -1);
   const onSchools = pathname.startsWith(schools) || pathname === schools.slice(0, -1);
-  const onLearning = pathname === learning || pathname === learning.slice(0, -1);
+  const onLearning = pathname.startsWith(learning) || pathname === learning.slice(0, -1);
 
   useEffect(() => {
     if (inPortal) return;

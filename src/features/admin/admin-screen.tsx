@@ -13,6 +13,7 @@ import type { DashboardData } from './dashboard-data';
 import { AdminFrame } from './admin-frame';
 import { DashboardMetrics } from './dashboard-metrics';
 import { AccountManagement } from './account-management';
+import { LearningManagement } from '@/features/learning/management';
 import { AuditHistory, RoleManagement } from './role-management';
 import type { QueryParams } from './account-data';
 import '../portal/portal.css';
@@ -104,7 +105,8 @@ export async function AdminScreen({ locale, page, accountCode, query = {} }: { l
     {page === 'audit-logs' && <Suspense fallback={<p role="status" className="admin-panel muted">{t('loadingAudit')}</p>}>
       <AuditHistory locale={locale} params={query}/>
     </Suspense>}
-    {!dashboard && !wiki && page !== 'users' && page !== 'roles' && page !== 'audit-logs' && <section className="admin-panel" aria-labelledby="admin-section-status">
+    {page === 'learning' && <LearningManagement locale={locale}/>}
+    {!dashboard && !wiki && page !== 'learning' && page !== 'users' && page !== 'roles' && page !== 'audit-logs' && <section className="admin-panel" aria-labelledby="admin-section-status">
       <h2 id="admin-section-status">{t('modulePending')}</h2>
       <p className="muted">{t('modulePendingDetail')}</p>
     </section>}

@@ -33,9 +33,7 @@ export async function LearningSection({ locale, preview = false }: { locale: Loc
     <ul className="learning-links" aria-label={t('learningTracks')}>
       {learningTracks.map(({ id, label: track, icon: Icon }) => (
         <li key={id}>
-          {preview
-            ? <a href={'#' + id}><Icon size={29} aria-hidden="true" />{track}</a>
-            : <Link href={learningPath + '#' + id}><Icon size={29} aria-hidden="true" />{track}</Link>}
+          <Link href={learningPath + id + '/'}><Icon size={29} aria-hidden="true" />{track}</Link>
         </li>
       ))}
     </ul>
