@@ -1,5 +1,92 @@
 # Tiến độ CEP V0.1
 
+## University Wiki V1 — Local QA PASS, Development đã được duyệt · 12/12/2026
+
+- Hoàn thiện mã WIKI-001–007: CMS/revision/workflow, ranking có nguồn, slug/completion/unsaved protection, dịch provider + JSON fallback, Excel/CSV preview/import, upload WebP/Storage riêng tư và saved/recent trong Portal. Báo cáo và checklist chính xác tại [WIKI_V1_REPORT.md](WIKI_V1_REPORT.md). Không thay mã Learning hay demo seed.
+- WIKI-008 local PASS: lint, typecheck, production build; 9/9 kiểm thử access/model; hồi quy PostgreSQL cô lập Development và Production; Chrome production toàn luồng tạo/dịch JSON/ảnh/lưu/gửi/trả sửa/sửa/gửi lại/duyệt/xuất bản bằng hai tài khoản. PASS homepage/list/detail/search/filter/import/duplicate/saved/Portal/compare và Guest/Student/Editor/Publisher/Super Admin. Kiểm tra VI/EN/ZH-CN, scheme sáng/tối và 320/768/1280 px. Không dùng kết quả local để thay nghiệm thu live.
+- Sửa race đã xác nhận: nút so sánh chờ tải quyền/trạng thái tài khoản, tránh cú bấm sớm bị bỏ qua. Siết ZIP theo byte giải nén thực để không tin kích thước khai báo; kiểm thử từ chối metadata giả. Phát hiện bản dịch lỗi thời khi nguồn bị xóa. Kiểm tra credentials trên mọi tệp pending và browser assets PASS; npm audit 0 lỗ hổng.
+- Số đo Chrome loopback warm, median ba lượt, TTFB/load ms: homepage 153/286, listing 112/295, detail 289/407, Portal 110/256, CMS detail 69/178. Smoke measurement với fixture nhỏ, chưa phải SLA hoặc benchmark dữ liệu lớn.
+- Gói bốn migration `20261212100000` → `20261212130000` PASS baseline/atomic rollback/ledger/grants/RLS/postflight/feature disable. SHA-256 `1f24b48f50f771dd9d4558e9f796c94cb89acf2005933118572a1cbd6f8e8957`. Sau triển khai ledger Development phải có 11 mục. Chuẩn bị `scripts/prepare-wiki-v1-deployment.mjs`, baseline/postflight và rollback giữ nguyên dữ liệu.
+- Lead đã **duyệt triển khai Development V1** trong chat ngày 12/12 với điều kiện mọi gate backup PASS. Đã bổ sung Storage vào capture/compare của chế độ `-BeforeMigration wikiv1` trong workflow backup hiện có; PASS archive mã hóa, SHA-256, restore PostgreSQL 17 thật và đối chiếu dữ liệu/catalog/policy bằng fixture. Rollout kiểm checksum workflow để chặn bản cũ thiếu Storage.
+- Đang chờ người dùng chạy `powershell.exe -NoProfile -ExecutionPolicy Bypass -File E:\CEP-PLATFORM\scripts\Deploy-WikiV1.ps1 -ApprovedDevelopment` và nhập PostgreSQL password/passphrase tại console. Chưa có recovery point V1 live đạt gate, chưa chạy migration mới từ xa. Kết quả có cấu trúc tại `.qa/wiki-v1-rollout-result.json` sau khi runner chạy. Không cần duyệt lại phạm vi V1 đã duyệt.
+- Còn: backup/triển khai/hậu kiểm Development thực tế, cấu hình provider nếu muốn dịch tự động, nghiệm thu tài khoản/dữ liệu/Storage thật. BLCU đã published từ trước phải giữ nguyên. Chưa CLOSED V1; không merge main. Git checkpoint code: `ec26e09` (database/deployment) và `7c87211` (CMS/public/Portal/QA), tài liệu bàn giao đi cùng nhánh `feature/university-wiki`.
+
+## University Wiki V1 — Đang hoàn thiện cục bộ · 12/12/2026
+
+- Đối chiếu WIKI-001–008 theo brief mới. Giữ lại CMS/luồng xuất bản đã triển khai và dữ liệu BLCU. Các migration bổ sung V1 chưa áp dụng từ xa và cần phê duyệt riêng.
+- WIKI-001 bổ sung xếp hạng học thuật có tổ chức/năm/phạm vi/nguồn/ngày xác minh, gợi ý slug còn trống, tiến độ nội dung và cảnh báo rời trang khi chưa lưu. Xếp hạng học thuật dùng bảng riêng với thứ hạng hiển thị nổi bật hiện có.
+- WIKI-002 có tích hợp LibreTranslate phía server, cache theo nội dung, batching, giới hạn yêu cầu và JSON dịch xuất/nhập có xem trước. Metadata lưu theo revision, được remap khi sao chép và phát hiện nguồn thay đổi. Chưa cấu hình CEP_WIKI_TRANSLATE_URL, nên dịch tự động chưa hoạt động trên môi trường hiện tại.
+- WIKI-003 có template Excel/CSV sinh từ schema editor, ánh xạ cột, kiểm tra/xem trước, phân loại create/update/skip/error, xác nhận cập nhật và báo cáo CSV. RPC nhập chỉ tạo/sửa draft, có receipt chống chạy lặp và rollback từng trường khi lỗi.
+- WIKI-004 có upload ảnh logo/cover/gallery qua bucket riêng tư, xác minh binary, giới hạn kích thước/pixel, tối ưu WebP, nguồn/ghi công/quyền sử dụng, thay/xóa/sắp thứ tự trong draft. Giữ object có tham chiếu từ phiên bản đã xuất bản. Storage và migration mới đang chờ triển khai.
+- WIKI-005–006 tiếp tục các chức năng public đã có, thêm hiển thị xếp hạng/logo/ghi công, metadata locale và danh sách lưu/lịch sử nghiên cứu theo tài khoản trong Portal. Khách giữ danh sách local, tài khoản đăng nhập dùng RLS/RPC riêng và danh sách so sánh local tách theo tài khoản.
+- PASS hồi quy database cô lập Development/Production cho ranking, metadata/cache/rate-limit, import idempotency/rollback, Storage policy kể cả khi có policy rộng, bảo toàn ảnh published và cách ly tài khoản. PASS kiểm thử mô hình cho JSON dịch, bảo toàn số/URL, nguồn đổi, Excel/CSV/formula/duplicate, và kiểm tra nội dung ảnh. npm audit sau các bản vá dependency báo 0 advisory. Build và browser V1 đang tiếp tục, chưa ghi PASS.
+
+## Cập nhật tiến độ · 12/12/2026
+
+- Đối chiếu REST công khai Development xác nhận một trường thật đã xuất bản: `beijing-language-and-culture-university`, revision `50982645-e2d2-4daa-a1ef-778b35935fb6`, `development_sample=false`. Người dùng đã thực hiện nhập và gửi duyệt trong Admin Center, dữ liệu đã đọc được công khai sau xuất bản. Còn đối chiếu đầy đủ checklist nghiệm thu các nhóm nội dung, locale và lịch sử với tài khoản thật trước khi đóng toàn bộ WIKI-001.
+- Bản đã xuất bản hiện có `featured_rank=null` và chưa có ảnh. Trường có trong Wiki công khai, còn mục trường nổi bật trên trang chủ yêu cầu thứ hạng nổi bật trong bản được duyệt/xuất bản. Khi thiếu ảnh, giao diện dùng ảnh dự phòng.
+- Git vẫn ở `feature/university-wiki`. Các thay đổi WIKI-001 chưa commit/push. Triển khai database Development đã hoàn tất ngày 10/12, phát hành Production còn là mốc riêng. Chưa có cập nhật được xác minh cho nhánh Learning trong lần kiểm tra này.
+
+## WIKI-001 — Đã triển khai Development · 10/12/2026
+
+- Quy trình đã duyệt hoàn tất lúc 10:29:39 giờ Việt Nam. Kết quả `.qa/wiki001-rollout-result.json` có exit code 0, `backupPassed`, `migrationCommitted` và `postflightPassed` đều true. Các ghi chú chờ triển khai bên dưới ghi lại trạng thái của những lần chạy trước.
+- Recovery point mới `E:\CEP-BACKUPS\2026-12-10_PRE_WIKI001_d705fc4701c0\PRE-WIKI001.7z` đạt các kiểm tra mã hóa/archive, restore PostgreSQL cô lập và đối chiếu nguồn của runner. Đối chiếu SHA-256 độc lập sau triển khai khớp cả sidecar và kết quả runner, giá trị `01C1EE72798AA59BFE690551F55DBA1E2A18C5BC52253DA8D2951D80C0EE2997`.
+- Migration nguyên tử `20261207100000 / wiki_cms / 18 statements` đã được ghi vào ledger Development, tổng cộng bảy mục. Gói SQL triển khai giữ checksum đã duyệt `45eae07da9ad63ce67c1fb47dc980a0ab2820888f8bfeb44b250b10b6f7eba0e`.
+- Postflight database PASS bảy RPC CMS với grant/settings đúng, legacy transition riêng tư, RLS bật trên 16 bảng Wiki được kiểm tra, Preview tách khỏi RBAC và các RPC quản trị tài khoản/phân quyền nền còn tồn tại. Còn 14 trường, 14 demo revision, 0 demo xuất bản. Log tại `.qa/wiki001-remote-postflight.log`.
+- Hậu kiểm REST độc lập PASS cả bảy RPC từ chối Guest bằng HTTP 401 / SQLSTATE 42501, public universities đọc HTTP 200 và trả 0 trường. Điều này xác nhận RPC đã được PostgREST nhận diện và draft tiếp tục được bảo vệ.
+- Còn nghiệm thu nhập/lưu/gửi duyệt bằng Wiki Editor thật, duyệt/xuất bản bằng Wiki Publisher độc lập và đối chiếu trường thật trên trang công khai theo checklist bên dưới. Chưa đánh dấu phần nghiệm thu nội dung thật hoàn tất. Thay đổi mã vẫn chưa commit/push.
+
+## WIKI-001 — University CMS · 07/12/2026
+
+- Admin Center → University Wiki có số liệu, danh sách phân trang, tìm theo tên VI/EN/ZH-CN hoặc slug, lọc theo thành phố và trạng thái. Wiki Editor có thể tạo trường thật, lưu bản nháp và nhập tổng quan, chương trình, kỳ/yêu cầu tuyển sinh, học bổng, chi phí, chỗ ở, hồ sơ, ảnh qua URL và nguồn xác minh. Có thể bổ sung tỉnh, thành phố và ngành còn thiếu trong biểu mẫu.
+- Luồng biên tập gồm lưu nháp, gửi duyệt, duyệt, xuất bản và yêu cầu chỉnh sửa. Người đã tham gia bản sửa không thể duyệt hay xuất bản bản đó, kể cả khi có cả hai quyền. Cần tên tiếng Việt và ít nhất một nguồn có ngày xác minh. Bản công khai cũ giữ nguyên khi bản mới đang soạn hoặc duyệt, và được lưu trữ khi bản mới xuất bản. Bản demo bị loại khỏi CMS và không thể xuất bản qua luồng này.
+- Migration `supabase/migrations/20261207100000_wiki_cms.sql` tái sử dụng bảng, RBAC/RLS và audit hiện có. Lưu trong một giao dịch, kiểm tra phiên bản khi ghi, giữ lịch sử và liên kết khi sao chép. Đã kiểm thử trên PostgreSQL cô lập (PGlite) cho cả baseline Development và Production. Migration chưa áp dụng từ xa. Cần Lead phê duyệt Development trước khi triển khai và nghiệm thu với tài khoản thật.
+- PASS lint, typecheck, production build, 6/6 access contract và hồi quy PostgreSQL. Chrome chạy bản production qua API loopback và database cô lập: PASS chuyển hướng khách, tạo/lưu/chỉnh sửa, tìm/lọc, gửi duyệt, duyệt, chỉ hiển thị sau xuất bản, danh sách/chi tiết công khai, tên dự phòng khi thiếu bản dịch và tạo bản nháp mới ở 320 px. Dữ liệu QA chỉ nằm trong database cô lập.
+
+### Tiếp tục ngày 10/12/2026
+
+- Đã đọc lại mã và Git trên `feature/university-wiki`, tiếp tục các thay đổi WIKI-001 chưa commit. Nhật ký trong CMS bổ sung các lần thêm/sửa/xóa nội dung, nhóm nội dung, người thực hiện và thời điểm. Nút gửi duyệt bị khóa khi yêu cầu lưu đang chạy.
+- Gói `scripts/prepare-wiki001-deployment.mjs` khóa checksum migration, yêu cầu đúng sáu migration Development hiện có, ghi ledger cùng giao dịch, kiểm tra quyền endpoint và yêu cầu PostgREST tải lại schema. Database cô lập PASS từ chối baseline sai, triển khai hợp lệ, quyền endpoint và hoàn tác schema nếu ghi ledger lỗi.
+- Bộ Chrome được lưu tại `supabase/tests/wiki-cms-browser.mjs`. Chạy `npm run build` rồi `node supabase/tests/wiki-cms-browser.mjs` từ workspace. Runner dùng PostgreSQL tạm trong bộ nhớ, API loopback 46055, app 46054 và chặn truy cập Supabase từ xa. Dùng PGlite tại `.qa/db001/package/dist/index.js`, Playwright tại `.qa/playwright/package/index.mjs` và Chrome cài sẵn. Có thể đặt `CEP_PGLITE_PATH`, `CEP_PLAYWRIGHT_PATH` và `CEP_CHROME_PATH` khi công cụ nằm ở nơi khác.
+- Hậu kiểm 10/12 PASS lint, typecheck, build theo cấu hình workspace, 6/6 access contract, hồi quy database Development/Production và Chrome production. Chrome xác nhận cả nhật ký thêm nội dung, tạo/lưu/sửa, tìm/lọc, duyệt/xuất bản, public listing/detail, locale fallback và tạo phiên bản mới ở 320 px. Bộ kiểm tra lần đầu dùng selector quá chặt cho nhãn nhật ký có nội dung lồng bên trong, đã sửa selector và chạy lại đạt. Build và Chrome cần quyền chạy ngoài sandbox do hạn chế ghi thư mục sinh tự động và kết nối loopback.
+- WIKI-001 hoàn tất phần cục bộ và gói SQL chờ duyệt. Chưa áp dụng remote, chưa nghiệm thu trên tài khoản/dữ liệu trường thật. Thay đổi mã vẫn chưa commit/push. Demo seed giữ trạng thái chưa xuất bản.
+
+### Gói chờ duyệt triển khai Development
+
+Tạo và kiểm tra SQL bằng PowerShell tại `E:\CEP-PLATFORM`.
+
+```powershell
+node scripts/prepare-wiki001-deployment.mjs --output .qa/wiki001-deploy.sql
+node scripts/prepare-wiki001-deployment.mjs --check .qa/wiki001-deploy.sql
+```
+
+SHA-256 của gói SQL đã kiểm tra là `45eae07da9ad63ce67c1fb47dc980a0ab2820888f8bfeb44b250b10b6f7eba0e`. Target là Supabase Development `ljsdatzmtqltlevobzif`. Cần phê duyệt trước khi thực thi từ xa theo yêu cầu của Lead trong brief WIKI-001. Migration thay đổi quyền và hàm chuyển trạng thái, nên áp dụng quy trình recovery point đã xác minh của dự án.
+
+Sau khi được duyệt, dùng kết nối Development đã xác minh và chạy `psql -X -W -v ON_ERROR_STOP=1 -d "$env:CEP_WIKI001_DB" -f .qa/wiki001-deploy.sql`. Gói yêu cầu database/user `postgres`, bảng Preview và đúng baseline, nhưng người triển khai vẫn cần đối chiếu project ID trong cấu hình kết nối. Hậu kiểm ledger phải có bảy mục, mục cuối là `20261207100000 / wiki_cms`. Nếu mất kết nối lúc commit, đối chiếu ledger trước khi thử lại. Sau đó chạy checklist bên dưới với dữ liệu trường thật và hai tài khoản biên tập đã xác minh.
+
+### Phê duyệt triển khai Development và chờ nhập thông tin xác thực
+
+- Lead đã duyệt triển khai WIKI-001 trong chat, gồm kiểm tra remote, backup mới mã hóa và restore xác minh, triển khai nguyên tử và hậu kiểm. Phạm vi này đã được phép tiếp tục, không cần xin duyệt lại.
+- Kết nối chỉ đọc bằng `psql -X -w` tới Development bị chặn tại xác thực với `fe_sendauth: no password supplied`. Không có pgpass hay biến môi trường PostgreSQL và `.env.local` không chứa mật khẩu database. Secret API của Admin Center không thay thế mật khẩu PostgreSQL cho quy trình backup.
+- Đã chuẩn bị `supabase/deployment/wiki001-baseline.sql` để runner hiện có nhận `-BeforeMigration wiki001`, cùng `wiki001-postflight.sql`. Baseline dùng đúng kiểm tra từ gói đã duyệt. PASS hồi quy cô lập cho cả hai cấu hình, gồm baseline/postflight, quyền và hoàn tác nếu ledger lỗi. Checksum gói triển khai giữ nguyên.
+- Đang chờ nhập mật khẩu PostgreSQL Development và passphrase archive trực tiếp vào cửa sổ backup tương tác. Chưa xác minh được lịch sử remote hiện tại, chưa có recovery point WIKI-001 mới đạt kiểm tra và chưa thực thi migration. Sau khi backup runner đạt exit code 0, đối chiếu archive/SHA-256 và kết quả restore, rồi tiếp tục triển khai và hậu kiểm theo phạm vi đã duyệt.
+
+### Sửa lỗi SHA-256 của backup WIKI-001 · 10/12/2026
+
+- Backup tương tác trước đó kết thúc exit code 1. Thư mục `E:\CEP-BACKUPS\2026-12-10_PRE_WIKI001_f0c518015a6d` hiện trống. Runner cũ xóa `.work-*` khi thất bại trước bước công bố archive, nên lần này không có ciphertext còn lại để khôi phục.
+- Đã sửa `E:\CEP-BACKUPS\CORE002C1-tools\Run-Core002C1.ps1` để dùng SHA256 .NET với stream được đóng đúng cách cho archive, payload và fingerprint nguồn/restore. Bỏ phụ thuộc `Get-FileHash`. Nếu lỗi sau khi tạo archive, giữ ciphertext và SHA-256 với tên `UNVERIFIED-PRE-*.7z`, tiếp tục trả exit code 1 và chỉ công bố recovery point khi toàn bộ kiểm tra đạt.
+- PASS trên Windows PowerShell 5.1: vector SHA-256 chuẩn, đường dẫn tương đối và cmdlet hash cố ý vô hiệu hóa. Fixture PostgreSQL 17 loopback PASS capture nhất quán, mã hóa, từ chối mật khẩu sai, giải mã và so sánh payload, restore cô lập, đối chiếu nguồn và công bố checksum. Kiểm thử lỗi sau archive integrity PASS giữ ciphertext/checksum nguyên vẹn và chặn công bố recovery point.
+- Quy trình tiếp tục tại `.qa/wiki001-approved-rollout.ps1` thực hiện baseline remote chỉ đọc, backup mới bằng runner đã sửa, đối chiếu SHA-256 của recovery point, kiểm tra lại gói SQL đã duyệt, triển khai nguyên tử và hậu kiểm chỉ đọc. Dừng ngay nếu có bước lỗi. Kết quả không chứa credentials ghi tại `.qa/wiki001-rollout-result.json` và `.qa/wiki001-remote-postflight.log`.
+- Đang chờ nhập lại mật khẩu PostgreSQL Development và passphrase archive trong cửa sổ tương tác. Các bước kiểm thử nêu trên dùng fixture cục bộ. Backup thật mới, triển khai remote và hậu kiểm live vẫn chờ chạy qua các cổng xác minh. Phê duyệt triển khai trước đó vẫn có hiệu lực.
+
+### Nghiệm thu thủ công trên Development
+
+1. Sau khi migration và mã được triển khai theo phê duyệt, dùng hai tài khoản Development đã xác minh, một có Wiki Editor, một có Wiki Publisher. Khi chạy app cục bộ với Development, đặt `CEP_WIKI_DEV_PREVIEW=0`, `CEP_AUTH_SITE_URL=http://127.0.0.1:3000` và chạy `npm run dev`.
+2. Đăng nhập Editor, mở `/vi/admin/wiki/` → **Thêm trường**. Nhập một trường thật với slug mới, thành phố, loại trường và tên tiếng Việt. Thêm tên/mô tả theo các locale có nguồn, ít nhất một URL nguồn chính thức và ngày xác minh. Nhập nội dung đã xác minh vào các mục liên quan, gắn nguồn, và bấm **Lưu bản nháp**. Mở lại từ danh sách, tìm bằng tên hoặc slug và lọc **Bản nháp**. Kiểm tra trường chưa nằm trong `/vi/schools/` và chi tiết trả 404 trong cửa sổ ẩn danh.
+3. Editor bấm **Gửi duyệt**. Dùng phiên Publisher riêng để lọc **Chờ duyệt**, mở đúng bản sửa và kiểm tra dữ liệu cùng nguồn. Bấm **Duyệt phiên bản** và xác nhận trạng thái **Đã duyệt**, trang công khai vẫn chưa hiển thị. Bấm **Xuất bản phiên bản**.
+4. Trong cửa sổ ẩn danh, tìm trường tại `/vi/schools/`, mở `/vi/schools/<slug>/` và kiểm tra nội dung, ảnh, nguồn trên các tab tương ứng. Lặp lại tại `/en/schools/<slug>/` và `/zh-cn/schools/<slug>/`. Tạo bản nháp mới từ bản đã xuất bản, lưu một thay đổi và kiểm tra bản đang công khai vẫn giữ nội dung cũ. Kiểm tra nhật ký có người thực hiện, thời điểm và các mốc duyệt/xuất bản.
+5. Mở cùng bản nháp ở hai tab Editor, lưu thay đổi ở tab thứ nhất rồi thử lưu tab thứ hai. Xác nhận báo xung đột và dữ liệu tab thứ nhất được giữ. Sau khi gửi duyệt, tài khoản từng tham gia sửa bản đó phải bị chặn tự duyệt/xuất bản. Publisher có thể yêu cầu chỉnh sửa kèm ghi chú, Editor tạo bản nháp mới từ bản bị trả lại, sửa và gửi duyệt lại.
+
 ## Phase 05 · 03/12/2026
 
 - ADMIN-001, ADMIN-002 và ADMIN-003 đã **CLOSED**. **VERIFIED BY LEAD**: nghiệm thu live Admin Center trên Development đạt 12/12, sáu mục migration kết thúc bằng `20261203100000 / admin_roles_audit / 10 câu lệnh`, recovery point mã hóa đã được kiểm chứng và Supabase Admin Secret đã được cấu hình riêng phía server. Nguồn là xác nhận của Lead trong brief Phase 05. Không lặp thao tác live đã nghiệm thu.
