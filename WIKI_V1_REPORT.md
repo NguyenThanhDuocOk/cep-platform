@@ -23,6 +23,7 @@ Người tham gia chỉnh sửa không được tự duyệt/xuất bản revisi
 Các kết quả dưới đây dùng database PostgreSQL cô lập và Supabase/Auth/Storage loopback. Không thay thế nghiệm thu Supabase thật.
 
 - Chrome PASS tạo/lưu/mở lại, JSON dịch, ảnh private/public, gửi duyệt/trả sửa/tạo revision/gửi lại/duyệt/xuất bản, homepage/list/detail, search/filter, import/duplicate, saved/Portal/cách ly và compare. Guest, Student, Editor, Publisher, Super Admin được kiểm tra.
+- Matrix Light/Dark/System xác minh `data-theme` thực tế, ba locale và 320/768/1280 px trên homepage/list/detail/CMS/import/media/Portal PASS không tràn ngang ở document; mở các mục editor khi kiểm tra form.
 - Hồi quy Development/Production PASS RBAC/RLS, sự tách biệt editor/publisher, ranking, provenance dịch/cache/rate limit, import rollback/idempotency, Storage kể cả policy rộng, bảo toàn ảnh published và dữ liệu theo tài khoản.
 - Gói deployment PASS sai baseline/chạy lại bị chặn, rollback toàn bộ khi ledger lỗi, 11 mục ledger sau triển khai, RPC/RLS/postflight và feature disable giữ dữ liệu.
 - Kiểm thử mô hình PASS bảo toàn tên/số/URL, nguồn đổi/xóa, Excel/CSV/duplicate/formula/ZIP và ảnh giả/SVG/kích thước.
@@ -77,6 +78,7 @@ Rollback trước commit là rollback transaction. Sau commit ưu tiên forward 
 ## Cấu hình và hạn chế còn lại
 
 - Chưa áp dụng bốn migration V1 từ xa. Tính năng mới trả thông báo unavailable trên schema cũ; CMS cơ bản/public cũ vẫn hoạt động. Storage live chưa được xác minh.
+- Đối chiếu REST Development cuối: HTTP 200, một trường thật published, BLCU giữ nguyên revision; RPC V1 trả `PGRST202`. Push Git đã hoàn tất tới feature branch. Đang chờ nhập credentials tại console rollout; không có mật khẩu PostgreSQL trong cấu hình hiện tại.
 - Dịch tự động cần `CEP_WIKI_TRANSLATE_URL` trỏ LibreTranslate HTTPS tin cậy (hoặc loopback), `CEP_WIKI_TRANSLATE_API_KEY` nếu provider yêu cầu. Chỉ lưu server-side. Kiểm tra chi phí/hạn mức và nghiệm thu dịch thật trước khi công bố hoạt động. JSON fallback có sẵn.
 - Upload cần `CEP_SUPABASE_ADMIN_SECRET` server-side, bucket migration và Storage thật. File đầu vào PNG/JPEG/WebP ≤8 MiB; server tối ưu, object không ghi đè. Upload chưa được gắn vào revision có thể để lại object không tham chiếu; chưa có job thu gom. Không xóa tự động asset published.
 - Import update là thay toàn bộ bộ nội dung được xem trước, không phải merge từng cột. Nên xuất/giữ file nguồn và kiểm tra preview. Slug trường có sẵn giữ ổn định.

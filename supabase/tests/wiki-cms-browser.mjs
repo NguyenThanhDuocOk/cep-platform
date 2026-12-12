@@ -216,7 +216,9 @@ try {
     "insert into cep_core.user_roles(user_id,role_code) values ($1,'wiki_editor'),($1,'wiki_publisher'),($2,'wiki_publisher')",
     actors.slice(0, 2).map((a) => a.id)
   );
-  await db.query("insert into cep_core.user_roles(user_id,role_code) values($1,'super_admin')",[actors[3].id]);
+  await db.query("insert into cep_core.user_roles(user_id,role_code) values($1,'super_admin')", [
+    actors[3].id,
+  ]);
   const {
     rows: [city],
   } = await db.query(
@@ -316,13 +318,11 @@ try {
       { key: 'overview.overview.zh-cn', source: 'Nội dung đã xác minh.', translated: '已核验内容。' },
     ],
   };
-  await translationPanel
-    .locator('input[type=file]')
-    .setInputFiles({
-      name: 'translations.json',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(translationFile)),
-    });
+  await translationPanel.locator('input[type=file]').setInputFiles({
+    name: 'translations.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(translationFile)),
+  });
   await translationPanel.getByRole('button', { name: 'Apply to draft', exact: true }).waitFor();
   await translationPanel.getByLabel('I checked these translations against the source').check();
   await translationPanel.getByRole('button', { name: 'Apply to draft', exact: true }).click();
@@ -435,7 +435,8 @@ try {
     .waitFor();
   await navigate(publisher, '/en/account/');
   await publisher
-    .locator('#member-saved').filter({visible:true})
+    .locator('#member-saved')
+    .filter({ visible: true })
     .getByText('You have no saved universities.', { exact: false })
     .waitFor();
   assert.equal(
@@ -520,10 +521,10 @@ try {
   const student = await newPage({ width: 768, height: 1024 });
   await login(student, actors[2], '/en/account/');
   assert.equal((await student.request.get(origin + wiki, { maxRedirects: 0 })).status(), 404);
-  const admin = await newPage({width:1280,height:900});
+  const admin = await newPage({ width: 1280, height: 900 });
   await login(admin, actors[3], '/en/account/');
-  assert.equal((await admin.request.get(origin+wiki,{maxRedirects:0})).status(),404);
-  assert.equal((await admin.request.get(origin+'/api/wiki/import/?format=xlsx')).status(),403);
+  assert.equal((await admin.request.get(origin + wiki, { maxRedirects: 0 })).status(), 404);
+  assert.equal((await admin.request.get(origin + '/api/wiki/import/?format=xlsx')).status(), 403);
   const measurements = [];
   for (const path of ['/en/', '/en/schools/', publicURL, '/en/account/', detail]) {
     const samples = [];
@@ -547,14 +548,39 @@ try {
   }
   for (const language of ['vi', 'en', 'zh-cn'])
     for (const width of [320, 768, 1280]) {
-      await guest.setViewportSize({ width, height: 900 });
-      await guest.emulateMedia({ colorScheme: width === 768 ? 'dark' : 'light' });
-      await navigate(guest, `/${language}/schools/local-acceptance-university/`);
-      assert.equal(
-        await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-        true,
-        `${language} detail overflow ${width}`
-      );
+      const theme = width === 320 ? 'light' : width === 768 ? 'dark' : 'system';
+      for (const [page, paths] of [
+        [
+          guest,
+          [`/${language}/`, `/${language}/schools/`, `/${language}/schools/local-acceptance-university/`],
+        ],
+        [
+          editor,
+          [
+            `/${language}/admin/wiki/`,
+            `/${language}/admin/wiki/local-acceptance-university/`,
+            `/${language}/account/`,
+          ],
+        ],
+      ]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ colorScheme: 'dark' });
+        await page.evaluate((theme) => localStorage.setItem('cep:theme', theme), theme);
+        for (const path of paths) {
+          await navigate(page, path);
+          await page.waitForFunction(
+            (expected) => document.documentElement.dataset.theme === expected,
+            theme === 'light' ? 'light' : 'dark'
+          );
+          if (path.includes('/admin/wiki/'))
+            await page.locator('details').evaluateAll((nodes) => nodes.forEach((node) => (node.open = true)));
+          assert.equal(
+            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            true,
+            `${path} overflow at ${width}px, ${theme}`
+          );
+        }
+      }
     }
   console.log('Wiki V1 local warm navigation medians (3 samples, ms): ' + JSON.stringify(measurements));
   assert.deepEqual(errors, []);
