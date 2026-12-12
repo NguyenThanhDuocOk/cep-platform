@@ -11,6 +11,7 @@ import { CampusGallery, DetailTabs } from './detail-tabs';
 import { SchoolActions } from './school-actions';
 import { SchoolGrid } from './school-card';
 import { coverPath } from './search';
+import { ResearchVisit } from './research-visit';
 
 export async function SchoolDetail({ school, related, locale }: { school: University; related: University[]; locale: Locale }) {
   const t = await getTranslations();
@@ -22,7 +23,7 @@ export async function SchoolDetail({ school, related, locale }: { school: Univer
   const location = city === province ? city : city + ', ' + province;
   const modes = school.degree.map((key) => degrees[key][locale]).join(', ');
   const heading = school.name[locale];
-  const otherNames = (['vi', 'en', 'zh-cn'] as const).filter((key) => key !== locale);
+  const otherNames = (['vi', 'en', 'zh-cn'] as const).filter(key => key !== locale && school.name[key] !== heading);
   const official = school.website ? <a className="text-link external-link" href={school.website} target="_blank" rel="noreferrer">{t('official')} <ExternalLink size={15} /></a> : verified;
   const quickInfo = [
     { label: t('city'), value: location, icon: MapPin },
@@ -35,7 +36,10 @@ export async function SchoolDetail({ school, related, locale }: { school: Univer
   const sampleNotice = school.source.status === 'sample' && <p className="data-callout"><Info size={17} />{t('mockNote')}</p>;
   const noData = <div className="data-unavailable"><CircleHelp size={20} /><div><strong>{verified}</strong><p>{t('checkOfficial')}</p></div></div>;
   const d = school.details;
-  const loc = (value: Localized | null | undefined) => value?.[locale] || verified;
+  const loc = (value: Localized | null | undefined) => value?.[locale] || value?.vi || value?.en || value?.['zh-cn'] || verified;
+  const localizedText = (value: Localized | undefined) => value?.[locale]
+    ? <p className="whitespace-pre-line">{value[locale]}</p>
+    : value?.vi ? <><p className="whitespace-pre-line" lang="vi">{value.vi}</p><small className="muted">{t('contentFallback')}</small></> : noData;
   const period = (value: string | null) => value ? t('period_' + value) : '';
   const amount = (cost: NonNullable<University['details']>['costs'][number]) =>
     new Intl.NumberFormat(locale, { style: 'currency', currency: cost.currency }).format(cost.amount) + (cost.period ? ' / ' + period(cost.period) : '');
@@ -45,7 +49,17 @@ export async function SchoolDetail({ school, related, locale }: { school: Univer
   const tabs = [
     { key: 'overview', label: t('overview'), content: <>
       <h2>{t('introSchool')}</h2>{sampleNotice}
-      {d?.overview[locale] ? <p>{d.overview[locale]}</p> : noData}
+      {localizedText(d?.overview)}
+      {!!d?.rankings?.length && <section>
+        <h3>{t('wikiCms.section.university_rankings')}</h3>
+        <dl className="source-list">{d.rankings.map(rank => {
+          const source = d.sources.find(item => item.id === rank.source_id);
+          return <div key={rank.id}><dt>{rank.publisher_name} · {rank.ranking_year} · {loc(rank.scope)}</dt>
+            <dd>{rank.rank_value} · {t('verifiedAt')} {new Date(rank.verified_at).toLocaleDateString(locale)}
+              {source && <> · <a className="text-link" href={source.url} target="_blank" rel="noreferrer">{t('sources')}</a></>}</dd>
+          </div>;
+        })}</dl>
+      </section>}
       <div className="tag-row">{school.major.map(key => <Link key={key} href={schoolPath + '?major=' + encodeURIComponent(key)} className="tag">{schoolLabel(school, 'major', key)[locale]}</Link>)}</div>
     </> },
     { key: 'programs', label: t('programs'), content: <>
@@ -72,9 +86,12 @@ export async function SchoolDetail({ school, related, locale }: { school: Univer
     </> },
     { key: 'cost', label: t('cost'), content: <><h2>{t('cost')}</h2>{d?.costs.length ? <dl className="source-list">{d.costs.map(c => <div key={c.id}><dt>{loc(c.label)}</dt><dd>{amount(c)}</dd></div>)}</dl> : noData}</> },
     { key: 'housing', label: t('housing'), content: <><h2>{t('housing')}</h2>{named(d?.housing)}</> },
-    { key: 'studentLife', label: t('studentLife'), content: <><h2>{t('studentLife')}</h2>{d?.studentLife[locale] ? <p>{d.studentLife[locale]}</p> : noData}</> },
+    { key: 'studentLife', label: t('studentLife'), content: <><h2>{t('studentLife')}</h2>{localizedText(d?.studentLife)}</> },
     { key: 'documents', label: t('documents'), content: <><h2>{t('documents')}</h2>{named(d?.documents)}</> },
-    { key: 'gallery', label: t('gallery'), content: <><h2>{t('gallery')}</h2>{d?.media.length ? d.media.map(m => <CampusGallery key={m.id} cover={m.asset_url} alt={m.alt_text?.[locale] || heading} illustrative={m.is_illustrative} />) : noData}</> },
+    { key: 'gallery', label: t('gallery'), content: <><h2>{t('gallery')}</h2>{d?.media.length ? d.media.map(m => <div key={m.id}>
+      <CampusGallery cover={m.asset_url} alt={m.alt_text?.[locale] || heading} illustrative={m.is_illustrative} />
+      {m.attribution && <p className="muted">{m.attribution}{m.usage_rights && <> · {t('wikiCms.option.' + m.usage_rights)}</>}</p>}
+    </div>) : noData}</> },
     { key: 'sources', label: t('sources'), content: <>
       <h2>{t('sources')}</h2>{sampleNotice}
       <dl className="source-list">
@@ -89,6 +106,7 @@ export async function SchoolDetail({ school, related, locale }: { school: Univer
     </> },
   ];
   return <div className="container detail-page">
+    <ResearchVisit slug={school.slug}/>
     <Breadcrumb items={[{ label: t('schools'), href: schoolPath }, { label: heading }]} />
     <section className="school-hero">
       <div className="school-cover">
@@ -96,7 +114,8 @@ export async function SchoolDetail({ school, related, locale }: { school: Univer
         {(heroMedia?.is_illustrative || !heroMedia) && <span className="school-image-note">{t('imageSample')}</span>}
       </div>
       <div className="school-identity">
-        <span className="school-identity-logo" aria-hidden="true"><GraduationCap size={36} strokeWidth={1.6} /></span>
+        <span className="school-identity-logo" aria-hidden="true">{school.logoUrl
+          ? <Image src={school.logoUrl} alt="" width={56} height={56} /> : <GraduationCap size={36} strokeWidth={1.6} />}</span>
         <div className="school-identity-content">
           <div className="tag-row">
             {[institutionTypes[school.institutionType][locale], ...school.classification.map((tag) => classifications[tag][locale])].map((tag) => <span className="tag" key={tag}>{tag}</span>)}

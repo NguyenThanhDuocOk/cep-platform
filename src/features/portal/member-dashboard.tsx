@@ -10,6 +10,7 @@ import { localPath, type Locale } from '@/i18n/config';
 import { MemberAvatar } from './member-avatar';
 import { AccountDropdown, MobilePortalNav } from './portal-controls';
 import { DisplayNameSettings, LanguageSettings, ThemeSettings } from './profile-settings';
+import { MemberResearch } from './member-research';
 import './portal.css';
 
 const modules = [
@@ -126,6 +127,7 @@ async function PortalContent({ locale, section, languageSaved, user, t }: Portal
           </section>
         </>}
       </div>
+      {!settings && <Suspense fallback={<p role="status">{t('loadingPortal')}</p>}><MemberResearch locale={locale}/></Suspense>}
       {!settings && <section className="portal-modules" aria-labelledby="portal-modules-title">
         <h2 id="portal-modules-title">{t('explore')}</h2>
         <div className="portal-details">

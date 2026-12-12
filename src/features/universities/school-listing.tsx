@@ -93,10 +93,12 @@ export function SchoolListing({ schools }: { schools: University[] }) {
         {total > 0 && <nav className="pagination" aria-label={t('pagination')}>
           <div className="page-numbers">
             <button className="icon-button" type="button" aria-label={t('prev')} disabled={page <= 1} onClick={() => update({ page: String(page - 1) }, true)}><ChevronLeft size={19} /></button>
-            {Array.from({ length: lastPage }, (_, index) => index + 1).map((number) => (
+            {[...new Set([1, ...Array.from({ length: Math.min(5, lastPage) }, (_, index) =>
+              Math.min(Math.max(1, page - 2), Math.max(1, lastPage - 4)) + index), lastPage])].map((number, index, numbers) => <span key={number}>
+              {index > 0 && number - numbers[index - 1] > 1 && <span aria-hidden="true">…</span>}
               <button className="icon-button" type="button" key={number} aria-current={page === number ? 'page' : undefined}
                 aria-label={t('page', { page: number })} onClick={() => update({ page: String(number) }, true)}>{number}</button>
-            ))}
+            </span>)}
             <button className="icon-button" type="button" aria-label={t('next')} disabled={page >= lastPage} onClick={() => update({ page: String(page + 1) }, true)}><ChevronRight size={19} /></button>
           </div>
           <SelectField label={t('pageSize')} value={String(pageSize)} compact

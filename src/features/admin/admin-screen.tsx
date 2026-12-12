@@ -14,6 +14,7 @@ import { AdminFrame } from './admin-frame';
 import { DashboardMetrics } from './dashboard-metrics';
 import { AccountManagement } from './account-management';
 import { AuditHistory, RoleManagement } from './role-management';
+import { WikiManagement } from './wiki-management';
 import type { QueryParams } from './account-data';
 import '../portal/portal.css';
 import './admin.css';
@@ -28,9 +29,11 @@ const navGroups = {
   modules: ['wiki', 'learning', 'cms', 'mentor', 'tracker'],
 } as const satisfies Record<string, readonly AdminPage[]>;
 
-export async function AdminScreen({ locale, page, accountCode, query = {} }: { locale: Locale; page: AdminPage; accountCode?: string; query?: QueryParams }) {
+export async function AdminScreen({ locale, page, accountCode, wikiSchool, query = {} }: {
+  locale: Locale; page: AdminPage; accountCode?: string; wikiSchool?: string; query?: QueryParams;
+}) {
   const [access, t, common] = await Promise.all([
-    requireAdminPage(locale, page, accountCode),
+    requireAdminPage(locale, page, accountCode ?? wikiSchool),
     getTranslations({ locale, namespace: 'admin' }),
     getTranslations({ locale }),
   ]);
@@ -43,7 +46,7 @@ export async function AdminScreen({ locale, page, accountCode, query = {} }: { l
   const dashboard = page === 'dashboard';
   const wiki = page === 'wiki';
   const showPlatform = dashboard && access.permissions.includes('core.roles.manage');
-  const showWiki = (dashboard || wiki) && (showPlatform || allowed('wiki'));
+  const showWiki = (dashboard || (wiki && !wikiSchool && query.create !== '1')) && (showPlatform || allowed('wiki'));
   const metrics = showWiki ? getAdminDashboardData(showPlatform).catch((): DashboardData => ({
     platform: { status: 'failed' }, wiki: { status: 'failed' },
   })) : null;
@@ -92,9 +95,12 @@ export async function AdminScreen({ locale, page, accountCode, query = {} }: { l
         </Link>}
       </div>
     </section>}
-    {wiki && <Link className="button button-outline admin-page-action" href={localPath(locale, '/schools')}>
+    {wiki && !wikiSchool && query.create !== '1' && <Link className="button button-outline admin-page-action" href={localPath(locale, '/schools')}>
       {t('openWiki')}<ArrowUpRight size={16} aria-hidden="true" />
     </Link>}
+    {wiki && <Suspense fallback={<p role="status" className="admin-panel muted">{common('wikiCms.loading')}</p>}>
+      <WikiManagement locale={locale} slug={wikiSchool} query={query} permissions={access.permissions} />
+    </Suspense>}
     {page === 'users' && <Suspense fallback={<p role="status" className="admin-panel muted">{t('loadingAccounts')}</p>}>
       <AccountManagement locale={locale} code={accountCode} params={query} actor={access.user.id}/>
     </Suspense>}

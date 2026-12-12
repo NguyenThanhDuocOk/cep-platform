@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { isLocale } from '@/i18n/config';
+import { isLocale, locales, localPath } from '@/i18n/config';
 import { getBySlug, list } from '@/features/universities/repository';
 import { SchoolDetail } from '@/features/universities/school-detail';
 
@@ -15,8 +15,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isLocale(locale) || !school) notFound();
   const t = await getTranslations({ locale });
   const title = school.name[locale];
-  const description = school.details?.overview[locale] || t('schoolIntroBlurb');
-  return { title, description, openGraph: { title, description, siteName: 'China Entrance Pro', type: 'website' } };
+  const description = school.details?.overview[locale] || school.details?.overview.vi || t('schoolIntroBlurb');
+  return { title, description,
+    alternates: { canonical: localPath(locale, '/schools/' + slug),
+      languages: Object.fromEntries(locales.map(language => [language, localPath(language, '/schools/' + slug)])) },
+    openGraph: { title, description, siteName: 'China Entrance Pro', type: 'website' } };
 }
 
 export default async function Detail({ params }: Props) {

@@ -11,6 +11,8 @@ export function SchoolCard({ school, locale }: { school: University; locale: Loc
   const t = useTranslations();
   const href = localPath(locale, '/schools/' + school.slug);
   const alternate = locale === 'zh-cn' ? school.name.en : school.name['zh-cn'];
+  const overview = school.overview ?? school.details?.overview;
+  const fallback = locale !== 'vi' && !overview?.[locale] && !!overview?.vi;
   return (
     <article className="school-card">
       <div className="school-card-media">
@@ -27,9 +29,10 @@ export function SchoolCard({ school, locale }: { school: University; locale: Loc
           {!school.classification.length && <span className="tag">{institutionTypes[school.institutionType][locale]}</span>}
         </div>
         <h3><Link href={href}>{school.name[locale]}</Link></h3>
-        <p className="school-alternate" lang={locale === 'zh-cn' ? 'en' : 'zh-CN'}>{alternate}</p>
+        {alternate !== school.name[locale] && <p className="school-alternate" lang={locale === 'zh-cn' ? 'en' : 'zh-CN'}>{alternate}</p>}
         <p className="school-location"><MapPin size={15} />{schoolLabel(school, 'city', school.city)[locale]}</p>
-        <p className="school-description" lang={locale === 'vi' ? 'vi' : undefined}>{(school.overview ?? school.details?.overview)?.[locale] || t('notVerified')}</p>
+        <p className="school-description" lang={fallback || locale === 'vi' ? 'vi' : undefined}>{overview?.[locale] || overview?.vi || t('notVerified')}</p>
+        {fallback && <small className="muted">{t('contentFallback')}</small>}
         <div className="school-card-footer">
           <Link href={href} className="text-link">{t('details')}</Link>
           <SchoolActions slug={school.slug} variant="compare" />

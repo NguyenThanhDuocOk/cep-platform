@@ -4,6 +4,7 @@ import { connection } from 'next/server';
 import { headers } from 'next/headers';
 import { developmentProject, isLocalPreviewRequest, previewEnabled, previewIdentity, supabaseConfig } from '@/lib/supabase/config';
 import type { University, Localized, UniversityDetails, Filter } from './catalog';
+import { withLabelFallback } from './catalog';
 
 type SchoolRow = { id: string; slug: string; published_revision_id: string | null };
 type NamedRow = { id: string; code: string; names: Localized };
@@ -57,7 +58,7 @@ const client = cache(async () => {
   return { db: createDb(url, key), preview: false };
 });
 
-async function rows<T>(table: string, columns: string, filter?: { column: string; values: string[] }): Promise<T[]> {
+async function rows<T>(table: string, columns: string, filter?: { column: string; values: string[] }, optional = false): Promise<T[]> {
   const { db } = await client();
   if (filter && !filter.values.length) return [];
   const result: T[] = [];
@@ -68,6 +69,7 @@ async function rows<T>(table: string, columns: string, filter?: { column: string
       let query = db.from(table).select(columns).order('id').range(offset, offset + 499);
       if (filter && batch) query = query.in(filter.column, batch);
       const { data, error } = await query;
+      if (error && optional && ['PGRST205', '42P01'].includes(error.code)) return [];
       if (error) throw new Error('University Wiki database query failed: ' + table + ' (' + error.code + ')');
       result.push(...(data as unknown as T[]));
       if (data.length < 500) break;
@@ -85,24 +87,30 @@ const localized = (translations: Translation[], field: 'name' | 'overview' | 'st
 
 // Cards and filters don't use these tables. Detail and comparison retain the full record.
 async function readDetailRows(scope: RevisionScope) {
-  const [cycles, requirements, costs, housing, documents, sources] = await Promise.all([
+  const [cycles, requirements, costs, housing, documents, sources, rankings] = await Promise.all([
     rows<Child<UniversityDetails['cycles'][number]>>('admission_cycles', 'id,revision_id,program_id,admission_year,label,opens_on,closes_on,source_id', scope),
     rows<Child<UniversityDetails['requirements'][number]>>('admission_requirements', 'id,revision_id,cycle_id,requirement,source_id', scope),
     rows<Child<UniversityDetails['costs'][number]>>('cost_items', 'id,revision_id,cycle_id,category,label,amount,currency,period,source_id', scope),
     rows<Child<UniversityDetails['housing'][number]>>('housing_options', 'id,revision_id,name,details,source_id', scope),
     rows<Child<UniversityDetails['documents'][number]>>('required_documents', 'id,revision_id,cycle_id,name,details,source_id', scope),
     rows<Child<UniversityDetails['sources'][number]>>('content_sources', 'id,revision_id,url,title,applicable_year,verified_at', scope),
+    rows<Child<NonNullable<UniversityDetails['rankings']>[number]>>('university_rankings',
+      'id,revision_id,publisher_name,ranking_year,rank_value,scope,verified_at,source_id', scope, true),
   ]);
-  return { cycles, requirements, costs, housing, documents, sources };
+  return { cycles, requirements, costs, housing, documents, sources, rankings };
 }
 
-async function load(slugs?: string[]): Promise<University[]> {
+async function load(slugs?: string[], includeDetail = !!slugs): Promise<University[]> {
   const { preview } = await client();
   const schools = await rows<SchoolRow>('universities', 'id,slug,published_revision_id', slugs ? { column: 'slug', values: slugs } : undefined);
   const revisionFields = 'id,university_id,city_id,institution_type,classification_codes,official_website,founded_year,display_order,featured_rank,development_sample,sample_filters,status,version_no';
   const revisions = await rows<Revision & { status: string; version_no: number }>('university_revisions', revisionFields, { column: 'university_id', values: schools.map(s => s.id) });
   const selected = schools.flatMap(s => {
-    const revision = revisions.filter(r => r.university_id === s.id && (preview ? r.development_sample && r.status === 'draft' : r.id === s.published_revision_id && r.status === 'published' && !r.development_sample)).sort((a,b) => b.version_no - a.version_no)[0];
+    const published = revisions.find(r => r.id === s.published_revision_id && r.university_id === s.id
+      && r.status === 'published' && !r.development_sample);
+    const sample = () => revisions.filter(r => r.university_id === s.id && r.development_sample && r.status === 'draft')
+      .sort((a, b) => b.version_no - a.version_no)[0];
+    const revision = published ?? (preview ? sample() : undefined);
     return revision ? [{ school: s, revision }] : [];
   });
   if (!selected.length) return [];
@@ -114,8 +122,8 @@ async function load(slugs?: string[]): Promise<University[]> {
     rows<NamedRow>('majors', 'id,code,names'),
     rows<Child<UniversityDetails['programs'][number]>>('programs', 'id,revision_id,major_id,name,degree_code,instruction_codes,duration_months,source_id', scope),
     rows<Child<UniversityDetails['scholarships'][number]>>('scholarships', 'id,revision_id,cycle_id,type_code,name,details,source_id', scope),
-    rows<Child<UniversityDetails['media'][number]>>('university_media', 'id,revision_id,kind,asset_url,is_illustrative,position,alt_text,source_id', scope),
-    slugs ? readDetailRows(scope) : null,
+    rows<Child<UniversityDetails['media'][number]>>('university_media', '*', scope),
+    includeDetail ? readDetailRows(scope) : null,
   ]);
   return selected.sort((a,b) => (a.revision.display_order ?? Infinity) - (b.revision.display_order ?? Infinity) || a.school.slug.localeCompare(b.school.slug)).map(({ school, revision: r }) => {
     const forRevision = <T extends { revision_id: string },>(items: T[]) => items.filter(item => item.revision_id === r.id);
@@ -131,6 +139,7 @@ async function load(slugs?: string[]): Promise<University[]> {
       cycles: forRevision(detailRows.cycles), requirements: forRevision(detailRows.requirements), scholarships: schoolScholarships,
       costs: forRevision(detailRows.costs), housing: forRevision(detailRows.housing), documents: forRevision(detailRows.documents),
       media: schoolMedia, sources: forRevision(detailRows.sources),
+      rankings: forRevision(detailRows.rankings),
     } : undefined;
     const cover = schoolMedia.find(m => m.kind === 'cover');
     const wide = schoolMedia.find(m => m.kind === 'wide_cover');
@@ -142,13 +151,14 @@ async function load(slugs?: string[]): Promise<University[]> {
       major: Object.fromEntries(majors.filter(m => (filters?.major ?? majorCodes).includes(m.code)).map(m => [m.code, m.names])),
     };
     return {
-      slug: school.slug, name: localized(tx, 'name'), city: city?.code ?? '', province: province?.code ?? '',
+      slug: school.slug, name: withLabelFallback(localized(tx, 'name')), city: city?.code ?? '', province: province?.code ?? '',
       classification: r.classification_codes, institutionType: r.institution_type,
       degree: filters?.degree ?? unique(schoolPrograms.map(p => p.degree_code)),
       major: filters?.major ?? majorCodes,
       instruction: filters?.instruction ?? unique(schoolPrograms.flatMap(p => p.instruction_codes)),
       scholarshipType: filters?.scholarshipType ?? unique(schoolScholarships.map(s => s.type_code)),
       cover: 0, coverUrl: cover?.asset_url, wideCover: wide?.asset_url, illustrative: cover?.is_illustrative ?? false,
+      logoUrl: schoolMedia.find(m => m.kind === 'logo')?.asset_url,
       website: r.official_website ?? undefined, description: overview.vi, foundedYear: r.founded_year ?? undefined,
       featuredRank: r.featured_rank ?? undefined, labels, ...(details ? { details } : { overview }),
       source: { status: r.development_sample ? 'sample' : 'published' },
@@ -161,6 +171,7 @@ export async function getFeatured() {
   return (await list()).filter(s => s.featuredRank !== undefined).sort((a,b) => a.featuredRank! - b.featuredRank!).slice(0, 3);
 }
 export const getBySlug = cache(async (slug: string) => (await load([slug]))[0]);
+export const getCardsBySlugs = cache((slugs: string[]) => load(unique(slugs), false));
 export async function getBySlugs(slugs: string[]) {
   const schools = await load(unique(slugs).slice(0, 3));
   return slugs.flatMap(slug => schools.find(s => s.slug === slug) ?? []).slice(0, 3);

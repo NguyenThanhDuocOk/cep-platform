@@ -9,6 +9,7 @@ export function safeNext(locale: Locale, value: FormDataEntryValue | string | nu
   if (typeof value !== 'string' || value.trim() !== value || !value.startsWith(`/${locale}/`)) return fallback;
   const path = value.slice(locale.length + 2);
   if (/^admin\/users\/CEP-USR-\d{6,19}\/$/.test(path)) return value;
+  if (/^admin\/wiki\/[a-z0-9]+(?:-[a-z0-9]+)*\/$/.test(path)) return value;
   if (path === 'admin/' || (path.startsWith('admin/') && path.endsWith('/') && isAdminSection(path.slice(6, -1)))) return value;
   return /^(?:account\/(?:profile\/)?|learning\/|schools\/(?:[a-z0-9]+(?:-[a-z0-9]+)*\/)?)?$/.test(path) ? value : fallback;
 }

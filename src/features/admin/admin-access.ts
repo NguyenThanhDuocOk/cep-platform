@@ -31,7 +31,8 @@ export function adminPath(locale: Locale, page: AdminPage) {
 const readAdminPermissions = cache(() => getCurrentPermissions().catch(() => null));
 
 export async function requireAdminPage(locale: Locale, page: AdminPage, code?: string) {
-  const user = await requireUser(locale, page === 'dashboard' ? '/admin' : page === 'users' && code ? `/admin/users/${code}` : `/admin/${page}`);
+  const user = await requireUser(locale, page === 'dashboard' ? '/admin'
+    : (page === 'users' || page === 'wiki') && code ? `/admin/${page}/${code}` : `/admin/${page}`);
   if (!user) return null;
   const permissions = await readAdminPermissions();
   if (!permissions) return null;

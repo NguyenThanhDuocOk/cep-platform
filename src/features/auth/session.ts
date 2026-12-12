@@ -52,7 +52,7 @@ export async function readUser(writable = false) {
   return (await readUserContext(writable))?.user ?? null;
 }
 
-type AdminReturnPath = '/admin' | `/admin/${AdminSection}` | `/admin/users/${string}`;
+type AdminReturnPath = '/admin' | `/admin/${AdminSection}` | `/admin/${'users' | 'wiki'}/${string}`;
 
 function redirectToLogin(locale: Locale, returnPath?: '/account/profile' | AdminReturnPath): never {
   const login = localPath(locale, '/login');

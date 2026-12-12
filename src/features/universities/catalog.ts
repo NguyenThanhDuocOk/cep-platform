@@ -2,6 +2,10 @@ import type { Locale } from '@/i18n/config';
 
 export type Localized = Record<Locale, string>;
 export const terms = (vi: string, en: string, zh: string): Localized => ({ vi, en, 'zh-cn': zh });
+export function withLabelFallback(value: Localized): Localized {
+  const fallback = value.vi || value.en || value['zh-cn'] || '';
+  return terms(value.vi || fallback, value.en || fallback, value['zh-cn'] || fallback);
+}
 
 export const degrees = {
   language: terms('Hệ tiếng', 'Chinese language', '汉语进修'),
@@ -91,6 +95,7 @@ export type University = {
   overview?: Localized;
   source: { status: 'sample' | 'published'; admissionYear?: number; verifiedAt?: string };
   coverUrl?: string;
+  logoUrl?: string;
   illustrative?: boolean;
   foundedYear?: number;
   featuredRank?: number;
@@ -101,6 +106,7 @@ export type University = {
 type Identified = { id: string; source_id?: string | null };
 type NamedDetail = Identified & { name: Localized; details: Localized | null };
 export type UniversityDetails = {
+  rankings?: (Identified & { publisher_name: string; ranking_year: number; rank_value: string; scope: Localized; verified_at: string })[];
   overview: Localized;
   studentLife: Localized;
   programs: (Identified & { major_id: string; name: Localized; degree_code: keyof typeof degrees; instruction_codes: (keyof typeof languages)[]; duration_months: number | null })[];
@@ -110,13 +116,14 @@ export type UniversityDetails = {
   costs: (Identified & { cycle_id: string | null; category: string; label: Localized; amount: number; currency: string; period: string | null })[];
   housing: NamedDetail[];
   documents: (NamedDetail & { cycle_id: string | null })[];
-  media: (Identified & { kind: 'cover' | 'wide_cover' | 'gallery'; asset_url: string; is_illustrative: boolean; position: number; alt_text: Localized | null })[];
+  media: (Identified & { kind: 'logo' | 'cover' | 'wide_cover' | 'gallery'; asset_url: string; is_illustrative: boolean; position: number; alt_text: Localized | null;
+    attribution?: string | null; usage_rights?: string | null })[];
   sources: (Identified & { url: string; title: Localized | null; applicable_year: number | null; verified_at: string | null })[];
 };
 
 export function schoolLabel(school: University, key: Filter, code: string): Localized {
   const defaults = filterOptions[key] as Record<string, Localized>;
-  return school.labels?.[key]?.[code] ?? defaults[code] ?? terms(code, code, code);
+  return withLabelFallback(school.labels?.[key]?.[code] ?? defaults[code] ?? terms(code, code, code));
 }
 
 export function catalogOptions(schools: University[]): Record<Filter, Record<string, Localized>> {
