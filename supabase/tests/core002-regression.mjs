@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { prepareAdmin001Deployment } from '../../scripts/prepare-admin001-dashboard-deployment.mjs';
+import { testWikiCms } from './wiki-cms-regression.mjs';
+import { testWikiV1 } from './wiki-v1-regression.mjs';
 
 // Isolated, in-memory PostgreSQL. Never connect to a live project.
 const localPglite = process.env.CEP_PGLITE_PATH ?? '.qa/db001/package/dist/index.js';
@@ -389,6 +391,14 @@ async function run(development) {
     assert.equal(allAudit.items.length,20);
     assert.ok((await audit('','','','','',2)).items.every(row => !allAudit.items.some(first => first.id === row.id && first.source === row.source)));
     assert.doesNotMatch(JSON.stringify(allAudit), /old_value|new_value|database_role|example\.invalid|00000000-0000/);
+
+    await as();
+    await insertUser(editor);
+    await as('authenticated', admin);
+    await setRole(editor, 'wiki_editor', true);
+    await setRole(editor, 'wiki_publisher', true);
+    await testWikiCms({ db, read, as, rows, scalar, reject, editor, publisher, student, viewer, development });
+    await testWikiV1({ db, read, as, rows, scalar, reject, editor, publisher, student });
 
     await as();
     const roleCount = await scalar('select count(*)::int from cep_core.user_roles');
