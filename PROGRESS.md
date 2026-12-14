@@ -1,5 +1,13 @@
 # Tiến độ CEP V0.1
 
+## University Wiki V1 — Đã triển khai Development, chờ nghiệm thu nghiệp vụ · 14/12/2026
+
+- Đối chiếu `.qa/wiki-v1-rollout-result.json`: runner hoàn tất ngày 12/12 lúc 16:12 giờ Việt Nam, exit code 0; `backupPassed`, `migrationCommitted`, `postflightPassed`, `finished` đều true. Bốn migration V1 đã triển khai, postflight kiểm ledger 11 mục, RPC/RLS/Storage và tương thích nền đạt. Không chạy lại migration hoặc backup đã hoàn tất.
+- Recovery point `E:\CEP-BACKUPS\2026-12-12_PRE_WIKIV1_6fc68cb53272\PRE-WIKIV1.7z`. Ngày 14/12 kiểm SHA-256 độc lập khớp cả sidecar và kết quả runner: `459E2D288D6B73DE10370370CE167ECF0B36E548A7582D8214C554F664784200`.
+- Hậu kiểm REST Development ngày 14/12 PASS: public HTTP 200, một trường thật đã published; BLCU giữ revision `50982645-e2d2-4daa-a1ef-778b35935fb6`; không đọc được draft/demo qua tập revision công khai. Hai RPC V1 capabilities/saved đã được nhận diện và từ chối Guest bằng HTTP 401 / SQLSTATE 42501.
+- Code và QA trước đó đã push lên `feature/university-wiki` tại `fd69793`; không thay Learning, không merge main. Các ghi chú “chờ credentials/migration” bên dưới là lịch sử trước khi runner hoàn tất.
+- Còn nghiệm thu nghiệp vụ bằng Editor/Publisher độc lập trên dữ liệu thật: nhập/sửa, JSON dịch, upload Storage, trả sửa/duyệt/xuất bản, import, saved/recent và Portal. Provider dịch tự động chưa cấu hình; JSON fallback đã có. V1 chưa CLOSED, Production chưa triển khai. Xem [WIKI_V1_REPORT.md](WIKI_V1_REPORT.md).
+
 ## University Wiki V1 — Local QA PASS, Development đã được duyệt · 12/12/2026
 
 - Hoàn thiện mã WIKI-001–007: CMS/revision/workflow, ranking có nguồn, slug/completion/unsaved protection, dịch provider + JSON fallback, Excel/CSV preview/import, upload WebP/Storage riêng tư và saved/recent trong Portal. Báo cáo và checklist chính xác tại [WIKI_V1_REPORT.md](WIKI_V1_REPORT.md). Không thay mã Learning hay demo seed.

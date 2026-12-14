@@ -1,6 +1,6 @@
 # University Wiki V1 — bàn giao
 
-Ngày 12/12/2026 · `feature/university-wiki`. Triển khai cục bộ đã hoàn thiện; **chưa CLOSED** vì migration V1 và nghiệm thu live còn chờ. Các ghi chú chờ triển khai WIKI-001 cũ trong PROGRESS là lịch sử; WIKI-001 đã lên Development ngày 10/12.
+Cập nhật 14/12/2026 · `feature/university-wiki`. Code và local QA đã hoàn thiện; V1 đã triển khai Development ngày 12/12 lúc 16:12 giờ Việt Nam. **Chưa CLOSED** vì còn nghiệm thu nghiệp vụ live. Các ghi chú chờ credentials/migration trong lịch sử PROGRESS là trạng thái trước khi runner hoàn tất.
 
 Checkpoint code: `ec26e09` (database/deployment) và `7c87211` (ứng dụng/QA). Không merge main.
 
@@ -45,9 +45,11 @@ node supabase/tests/wiki-cms-browser.mjs
 
 Regression cần PGlite ở `.qa/db001/package/dist/index.js`; Chrome cần Playwright ở `.qa/playwright/package/index.mjs` và Chrome cài sẵn. Có thể đặt `CEP_PGLITE_PATH`, `CEP_PLAYWRIGHT_PATH`, `CEP_CHROME_PATH`. Đây là công cụ QA cục bộ, không phải dependency production. Server loopback dùng port 46054/46055, chặn truy cập Supabase remote. Fixture trường/ảnh chỉ dùng trong database tạm.
 
-## Triển khai Development — đã được Lead duyệt, chờ credentials
+## Triển khai Development — hoàn tất
 
-Lead đã duyệt rõ bốn migration V1 trong chat ngày 12/12/2026 với điều kiện mọi gate backup PASS. Không cần xin lại phê duyệt trong phạm vi này. Runner tương tác đã chuẩn bị tại `scripts/Deploy-WikiV1.ps1 -ApprovedDevelopment`; mật khẩu PostgreSQL/passphrase phải được nhập trực tiếp tại máy.
+Lead đã duyệt rõ bốn migration V1 trong chat ngày 12/12/2026. Runner `scripts/Deploy-WikiV1.ps1 -ApprovedDevelopment` đã hoàn tất với exit code 0; backup, migration và postflight đều PASS. Kết quả tại `.qa/wiki-v1-rollout-result.json`, postflight tại `.qa/wiki-v1-remote-postflight.log`. Không chạy lại gói đã áp dụng.
+
+Recovery point: `E:\CEP-BACKUPS\2026-12-12_PRE_WIKIV1_6fc68cb53272\PRE-WIKIV1.7z`. SHA-256 độc lập ngày 14/12 khớp sidecar và runner: `459E2D288D6B73DE10370370CE167ECF0B36E548A7582D8214C554F664784200`. Quy trình dưới đây lưu lại cách triển khai đã dùng.
 
 Bốn migration phải chạy theo thứ tự, sau baseline bảy migration kết thúc `20261207100000_wiki_cms`:
 
@@ -77,8 +79,8 @@ Rollback trước commit là rollback transaction. Sau commit ưu tiên forward 
 
 ## Cấu hình và hạn chế còn lại
 
-- Chưa áp dụng bốn migration V1 từ xa. Tính năng mới trả thông báo unavailable trên schema cũ; CMS cơ bản/public cũ vẫn hoạt động. Storage live chưa được xác minh.
-- Đối chiếu REST Development cuối: HTTP 200, một trường thật published, BLCU giữ nguyên revision; RPC V1 trả `PGRST202`. Push Git đã hoàn tất tới feature branch. Đang chờ nhập credentials tại console rollout; không có mật khẩu PostgreSQL trong cấu hình hiện tại.
+- Bốn migration V1 đã áp dụng trên Development; postflight SQL PASS ledger/RPC/RLS/Storage policies. Còn nghiệm thu upload/download và nghiệp vụ bằng tài khoản thật, chưa xác nhận Storage end-to-end live.
+- REST Development ngày 14/12: public HTTP 200, một trường thật published, BLCU giữ nguyên revision; không đọc được draft/demo. RPC V1 capabilities và saved đã có, từ chối Guest bằng `401/42501`. Code đã push tới feature branch.
 - Dịch tự động cần `CEP_WIKI_TRANSLATE_URL` trỏ LibreTranslate HTTPS tin cậy (hoặc loopback), `CEP_WIKI_TRANSLATE_API_KEY` nếu provider yêu cầu. Chỉ lưu server-side. Kiểm tra chi phí/hạn mức và nghiệm thu dịch thật trước khi công bố hoạt động. JSON fallback có sẵn.
 - Upload cần `CEP_SUPABASE_ADMIN_SECRET` server-side, bucket migration và Storage thật. File đầu vào PNG/JPEG/WebP ≤8 MiB; server tối ưu, object không ghi đè. Upload chưa được gắn vào revision có thể để lại object không tham chiếu; chưa có job thu gom. Không xóa tự động asset published.
 - Import update là thay toàn bộ bộ nội dung được xem trước, không phải merge từng cột. Nên xuất/giữ file nguồn và kiểm tra preview. Slug trường có sẵn giữ ổn định.
