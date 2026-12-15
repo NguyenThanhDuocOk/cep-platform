@@ -759,6 +759,7 @@
     "yes": "Có",
     "no": "Không",
     "rejectionNoteRequired": "Nhập lý do cần chỉnh sửa trước khi trả lại phiên bản.",
-    "applyFilters": "Áp dụng bộ lọc"
+    "applyFilters": "Áp dụng bộ lọc",
+    "publishNow": "Xuất bản ngay"
   }
 }

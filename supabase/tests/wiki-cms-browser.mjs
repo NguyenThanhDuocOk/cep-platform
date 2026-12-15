@@ -44,6 +44,7 @@ const params = {
   wiki_list_universities: ['search', 'state', 'city', 'requested_page'],
   wiki_get_revision: ['school_slug', 'revision'],
   wiki_save_draft: ['school_slug', 'target', 'expected_updated_at', 'fields', 'content'],
+  wiki_publish_draft: ['school_slug', 'target', 'expected_updated_at', 'fields', 'content'],
   wiki_add_reference: ['kind', 'reference_code', 'reference_names', 'parent'],
   wiki_review_revision: ['target', 'expected_updated_at', 'operation', 'note'],
   wiki_copy_draft: ['school_slug', 'source_revision'],
@@ -180,6 +181,7 @@ const providerServer = createServer(async (req, res) => {
     send(200, data);
   } catch (error) {
     if (!error.code) console.error(error);
+    if (resource === 'wiki_publish_draft') console.error('Direct publication fixture RPC:', error.code, error.message);
     send(error.code === '42501' ? 403 : 400, { code: error.code, message: error.message });
   }
 });
@@ -420,12 +422,10 @@ try {
     await button(editor, 'Save draft').click();
     await button(editor, 'Submit for review').click();
     await editor.getByRole('link', { name: /Revision 2 · In review/ }).waitFor();
-    await button(editor, 'Approve revision').click();
-    await editor.getByRole('link', { name: /Revision 2 · Approved/ }).waitFor();
     assert.equal((await guest.request.get(origin + publicURL)).status(), 404);
-    await button(editor, 'Publish revision').click();
+    await button(editor, 'Publish now').click();
     await editor.getByRole('link', { name: /Revision 2 · Published/ }).waitFor();
-    console.log('Browser: translation, media, independent rejection and contributor approve/publish passed');
+    console.log('Browser: translation, media, rejection and immediate publication without approval passed');
     assert.equal((await guest.request.get(origin + mediaUrl)).status(), 200);
     await navigate(guest, '/en/');
     await guest.getByRole('link', { name: 'Local Acceptance University', exact: true }).first().waitFor();
@@ -567,6 +567,42 @@ try {
     await login(admin, actors[3], '/en/account/');
     assert.equal((await admin.request.get(origin + wiki, { maxRedirects: 0 })).status(), 404);
     assert.equal((await admin.request.get(origin + '/api/wiki/import/?format=xlsx')).status(), 403);
+    // Direct publication requires Editor only, never a Publisher role or approval event.
+    await editor.keyboard.press('Escape');
+    await db.query("delete from cep_core.user_roles where user_id=$1 and role_code='wiki_publisher'", [actors[0].id]);
+    await navigate(editor, wiki + '?create=1');
+    await editor.getByLabel('Public URL slug').fill('qa-publish-now');
+    await editor.getByLabel('City', { exact: false }).filter({ visible: true }).first().selectOption(city.id);
+    await selectLanguage(editor, 'vi');
+    await editor.locator('fieldset[lang=vi]').getByLabel('Name', { exact: true }).fill('QA xuất bản một lần');
+    await section(editor, 'Content sources');
+    const immediateSources = editor.locator('#wiki-content_sources').filter({ visible: true }).first();
+    await immediateSources.getByRole('button', { name: 'Add', exact: true }).click();
+    await immediateSources.getByLabel('Source URL').fill('https://example.invalid/immediate');
+    await immediateSources.getByLabel('Verified on').fill('2026-12-15');
+    await button(editor, 'Publish now').click();
+    const immediatePath = wiki + 'qa-publish-now/';
+    await editor.waitForURL(origin + immediatePath);
+    await editor.getByRole('link', { name: /Revision 1 · Published/ }).waitFor();
+    await navigate(guest, '/vi/schools/qa-publish-now/');
+    await guest.getByRole('heading', { name: 'QA xuất bản một lần', exact: true }).waitFor();
+    await button(editor, 'Create a new draft from this revision').click();
+    await editor.getByRole('link', { name: /Revision 2 · Draft/ }).waitFor();
+    await selectLanguage(editor, 'vi');
+    await editor.locator('fieldset[lang=vi]').getByLabel('Overview text').fill('QA cập nhật và xuất bản chỉ một lần bấm.');
+    await button(editor, 'Publish now').click();
+    await editor.getByRole('link', { name: /Revision 2 · Published/ }).waitFor();
+    await navigate(guest, '/vi/schools/qa-publish-now/');
+    await guest.getByText('QA cập nhật và xuất bản chỉ một lần bấm.', { exact: true }).first().waitFor();
+    await button(editor, 'Create a new draft from this revision').click();
+    await editor.getByRole('link', { name: /Revision 3 · Draft/ }).waitFor();
+    await button(editor, 'Submit for review').click();
+    await editor.getByRole('link', { name: /Revision 3 · In review/ }).waitFor();
+    await button(editor, 'Publish now').click();
+    await editor.getByRole('link', { name: /Revision 3 · Published/ }).waitFor();
+    await editor.screenshot({ path: '.qa/wiki-immediate-published.png' });
+    await db.query("insert into cep_core.user_roles(user_id,role_code) values ($1,'wiki_publisher')", [actors[0].id]);
+    console.log('PASS Chrome Editor only: one-click create+publish, unsaved edit+publish and pending-review publication without approval');
     const measurements = [];
     for (const path of ['/en/', '/en/schools/', publicURL, '/en/account/', detail]) {
       const samples = [];
@@ -633,6 +669,10 @@ try {
     );
   }
 } catch (error) {
+  for (const context of browser?.contexts() ?? [])
+    for (const page of context.pages())
+      if (page.url().includes('/admin/wiki/'))
+        console.error('QA editor state:', (await page.locator('main').innerText().catch(() => '')).slice(0, 5500));
   console.error(error);
   process.exitCode = 1;
 } finally {

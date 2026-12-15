@@ -20,6 +20,7 @@ export type WikiResult = {
     'saved' | 'invalid' | 'denied' | 'conflict' | 'duplicate' | 'failed' | 'unavailable' | 'prerequisite';
   field?: string;
   updatedAt?: string;
+  published?: boolean;
 };
 
 function result(error: { code?: string } | null): WikiResult {
@@ -57,38 +58,71 @@ export async function saveWikiDraft(
   updated: string | null,
   input: Draft
 ): Promise<WikiResult> {
+  return persistWikiDraft(locale, slug, target, updated, input, false);
+}
+
+export async function publishWikiDraft(
+  locale: Locale, slug: string, target: string | null, updated: string | null, input: Draft | null
+): Promise<WikiResult> {
+  return persistWikiDraft(locale, slug, target, updated, input, true);
+}
+
+async function persistWikiDraft(
+  locale: Locale, slug: string, target: string | null, updated: string | null, input: Draft | null, publish: boolean
+): Promise<WikiResult> {
   const db = await authorizedWiki(locale, 'wiki.edit');
   if (!db) return { status: 'denied' };
   if (!wikiSlug.test(slug) || slug.length > 120 || (target && !wikiId.test(target)))
     return { status: 'invalid', field: 'slug' };
-  let draft: Draft;
+  let draft: Draft | null;
   try {
-    draft = validateDraft(input);
+    if (!input && (!publish || !target)) return { status: 'invalid' };
+    draft = input ? validateDraft(input) : null;
+    if (publish) {
+      let checked = draft;
+      if (!checked) {
+        const current = await db.rpc('wiki_get_revision', { school_slug: slug, revision: target });
+        if (current.error || !current.data) return { status: 'failed' };
+        checked = { fields: { ...current.data.revision, translation_state: JSON.stringify(current.data.revision.translation_state ?? {}) }, content: { ...emptyDraft().content, ...current.data.content } };
+      }
+      if ((await staleTranslations(checked)).stale) return { status: 'invalid', field: 'translation_state' };
+    }
   } catch (error) {
     return {
       status: 'invalid',
       field: error instanceof Error && /^[a-z_]+$/.test(error.message) ? error.message : undefined,
     };
   }
-  const mediaNeeded = draft.content.university_media.some(
+  const mediaNeeded = draft?.content.university_media.some(
     (row) => row.asset_id || row.kind === 'logo' || row.usage_rights || row.attribution
   );
   if (
     mediaNeeded ||
-    draft.content.university_rankings.length ||
-    (typeof draft.fields.translation_state === 'string' && draft.fields.translation_state !== '{}')
+    draft?.content.university_rankings.length ||
+    (typeof draft?.fields.translation_state === 'string' && draft.fields.translation_state !== '{}')
   ) {
     const capability = await db.rpc('wiki_v1_capabilities');
     if (capability.error || !capability.data?.rankings || (mediaNeeded && !capability.data?.media))
       return { status: 'unavailable' };
   }
-  const { data, error } = await db.rpc('wiki_save_draft', {
+  const { data, error } = await db.rpc(publish ? 'wiki_publish_draft' : 'wiki_save_draft', {
     school_slug: slug,
     target,
     expected_updated_at: updated,
-    ...draft,
+    ...(draft ?? { fields: null, content: null }),
   });
-  if (error) return result(error);
+  if (error) return publish && error.code === '23514' ? { status: 'prerequisite' } : result(error);
+  if (publish) {
+    for (const language of locales) {
+      revalidatePath(localPath(language));
+      revalidatePath(localPath(language, '/schools'));
+      revalidatePath(localPath(language, '/schools/' + slug));
+      revalidatePath(localPath(language, '/admin/wiki'));
+      revalidatePath(localPath(language, '/admin/wiki/' + slug));
+      revalidatePath(localPath(language, '/account'));
+    }
+    return { status: 'saved', published: true, updatedAt: data.updated_at };
+  }
   revalidatePath(localPath(locale, '/admin/wiki'));
   revalidatePath(localPath(locale, '/admin/wiki/' + slug));
   if (!target) redirect(localPath(locale, '/admin/wiki/' + slug) + '?saved=1');

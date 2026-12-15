@@ -14,12 +14,14 @@ import {
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { locales, type Locale } from '@/i18n/config';
+import { localPath } from '@/i18n/config';
 import { WikiContentPreview } from './wiki-content-preview';
 import { WikiTranslations } from './wiki-translations';
 import { WikiMediaUpload } from './wiki-media-upload';
 import {
   addWikiReference,
   saveWikiDraft,
+  publishWikiDraft,
   suggestWikiSlug,
   wikiWorkflow,
   type WikiResult,
@@ -292,6 +294,7 @@ export function WikiEditor({
   created,
   translationAvailable = false,
   comparison,
+  immediatePublish = false,
 }: {
   locale: Locale;
   existingSlug?: string;
@@ -302,8 +305,10 @@ export function WikiEditor({
   created?: boolean;
   translationAvailable?: boolean;
   comparison?: ReactNode;
+  immediatePublish?: boolean;
 }) {
   const t = useTranslations('wikiCms');
+  const router = useRouter();
   const ux = useTranslations('wikiUx');
   const v1 = useTranslations('wikiV1');
   const [language, setLanguage] = useState<Locale>(locale);
@@ -335,6 +340,32 @@ export function WikiEditor({
   const [result, setResult] = useState<WikiResult | null>(created ? { status: 'saved' } : null);
   const [pending, startTransition] = useTransition();
   const [slugEdited, setSlugEdited] = useState(false);
+  function publishNow() {
+    if (saving.current) return;
+    saving.current = true;
+    setAutosave(false);
+    setSaveMode('manual');
+    startTransition(async () => {
+      try {
+        const response = await publishWikiDraft(
+          locale, slug.trim(), target,
+          editable ? expected : record?.revision.updated_at ?? null,
+          editable ? draft : null
+        );
+        setResult(response);
+        if (response.published) {
+          setDirty(false);
+          router.replace(localPath(locale, '/admin/wiki/' + slug.trim()));
+          router.refresh();
+        }
+      } catch {
+        setResult({ status: 'failed' });
+      } finally {
+        saving.current = false;
+        setSaveMode(null);
+      }
+    });
+  }
   useEffect(() => {
     if (!dirty) return;
     const unload = (event: BeforeUnloadEvent) => {
@@ -487,8 +518,13 @@ export function WikiEditor({
           {result?.status === 'conflict' && <strong role="alert">{ux('conflict')}</strong>}
         </div>
         <div className="wiki-toolbar-actions">
+          {immediatePublish && (
+            <button type="button" className="button button-primary" disabled={pending} onClick={publishNow}>
+              {ux('publishNow')}
+            </button>
+          )}
           {editable && (
-            <button type="submit" form="wiki-draft-form" className="button button-primary" disabled={pending}>
+            <button type="submit" form="wiki-draft-form" className={immediatePublish ? 'button button-outline' : 'button button-primary'} disabled={pending}>
               {pending ? t('saving') : t('saveDraft')}
             </button>
           )}
@@ -505,6 +541,7 @@ export function WikiEditor({
           )}
         </div>
       </div>
+      {immediatePublish && <Feedback result={result} />}
       {editable && (
         <div className="wiki-autosave">
           <label>
@@ -934,7 +971,7 @@ export function WikiEditor({
                   </details>
                 ))}
               </fieldset>
-              <Feedback result={result} />
+              {!immediatePublish && <Feedback result={result} />}
             </form>
           </div>
         </div>

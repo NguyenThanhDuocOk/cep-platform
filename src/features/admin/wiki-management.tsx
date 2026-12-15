@@ -208,6 +208,7 @@ export async function WikiManagement({
           record={record}
           references={references}
           editable={edit && (create || state === 'draft')}
+          immediatePublish={edit && capabilities.data?.immediatePublish === true && (create || state === 'draft' || state === 'pending_review' || state === 'approved')}
           operations={operations}
           created={value(query, 'saved') === '1'}
           translationAvailable={!!process.env.CEP_WIKI_TRANSLATE_URL}

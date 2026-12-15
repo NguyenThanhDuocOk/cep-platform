@@ -6,6 +6,7 @@ import { prepareAdmin001Deployment } from '../../scripts/prepare-admin001-dashbo
 import { testWikiCms } from './wiki-cms-regression.mjs';
 import { testWikiV1 } from './wiki-v1-regression.mjs';
 import { testWikiSelfReview } from './wiki-self-review.mjs';
+import { testWikiImmediatePublish } from './wiki-immediate-publish.mjs';
 
 // Isolated, in-memory PostgreSQL. Never connect to a live project.
 const localPglite = process.env.CEP_PGLITE_PATH ?? '.qa/db001/package/dist/index.js';
@@ -401,6 +402,7 @@ async function run(development) {
     await testWikiCms({ db, read, as, rows, scalar, reject, editor, publisher, student, viewer, development });
     await testWikiV1({ db, read, as, rows, scalar, reject, editor, publisher, student });
     await testWikiSelfReview({ db, read, as, rows, scalar, reject, editor, student });
+    await testWikiImmediatePublish({ db, read, as, rows, scalar, reject, editor, student, publisher });
 
     await as();
     const roleCount = await scalar('select count(*)::int from cep_core.user_roles');

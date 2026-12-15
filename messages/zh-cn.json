@@ -759,6 +759,7 @@
     "yes": "是",
     "no": "否",
     "rejectionNoteRequired": "退回此版本前请填写修改要求。",
-    "applyFilters": "应用筛选"
+    "applyFilters": "应用筛选",
+    "publishNow": "立即发布"
   }
 }

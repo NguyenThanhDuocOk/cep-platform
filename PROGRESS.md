@@ -1,5 +1,14 @@
 # Tiến độ CEP V0.1
 
+## Wiki — Xuất bản ngay, không chờ duyệt · 15/12/2026
+
+- Lead yêu cầu bỏ bước duyệt bài: Wiki Editor nhập thông tin và bấm **Xuất bản ngay** để lưu và hiển thị công khai ngay trong một transaction; không cần Publisher hoặc approval event. Vẫn có lưu nháp và luồng review cũ tùy chọn. Đây là chính sách mới nhất, thay yêu cầu chỉ Publisher tự duyệt bên dưới.
+- Migration `20261215110000_wiki_immediate_publish.sql` thêm RPC riêng, giữ quyền Editor, nguồn xác minh/tên VI, chống xung đột, audit/history, lưu bản public cũ khi lỗi, archive revision cũ khi thành công và chặn demo. Draft lưu cả thay đổi chưa lưu; bài đang chờ duyệt xuất bản nội dung đã lưu, không sửa lén qua request. Rollback chỉ tắt tính năng, giữ toàn bộ dữ liệu.
+- UI dùng capability `immediatePublish` để chỉ hiện nút khi backend sẵn sàng. Server action kiểm tra dữ liệu/dịch lỗi thời và revalidate Home/Wiki/detail/Admin/Portal đủ ba locale. Không tự xuất bản trường/demo nào ở remote.
+- PASS hồi quy PostgreSQL Development/Production: Editor không có Publisher xuất bản mới, draft có thay đổi chưa lưu, bài chờ duyệt; Guest/Student/Publisher-only bị từ chối, thiếu nguồn rollback cả tạo mới/lưu draft, timestamp conflict, lịch sử/archiving/public/demo và rollback. PASS lint/typecheck/build, 12/12 unit tests và kiểm tra credentials/browser assets. Chrome PASS ba trường hợp xuất bản ngay bằng Editor thường, ảnh private→public, dịch, import, Wiki/Home/filter, saved/compare/Portal và ba locale tại 320/768/1280 px.
+- Sửa lỗi đã xác nhận khi gửi duyệt rồi xuất bản trên cùng trang: draft dùng timestamp lúc lưu để giữ chống xung đột; bản read-only dùng timestamp mới của revision đang xem. Chrome kiểm tra đúng chuỗi thao tác này, không reload để che lỗi. Tất cả mutation QA chỉ trong fixture cô lập.
+- Development chưa cập nhật. Hai migration mới `20261215100000` và `20261215110000` đều đang chờ phép triển khai từ xa; cần kiểm history/compatibility, backup mã hóa mới và restore/compare PASS, áp dụng cùng gói nguyên tử có ledger. Không merge main/Learning/Phuong. Nghiệm thu: Editor mở `/vi/admin/wiki/`, thêm trường, nhập dữ liệu/nguồn → **Xuất bản ngay** → thấy revision Published và trường ở `/vi/schools/`/trang chi tiết. Draft đang chờ duyệt cũng có nút này.
+
 ## Wiki — Người nhập tự duyệt khi có quyền Publisher · 15/12/2026
 
 - Theo yêu cầu mới của Lead trong chat, người góp nội dung có `wiki.publish` được tự duyệt, trả sửa và xuất bản revision của mình. Người chỉ có `wiki.edit` vẫn chỉ nhập/lưu/gửi duyệt. Chính sách này thay yêu cầu tách người nhập/người duyệt trong ghi chú lịch sử bên dưới.
