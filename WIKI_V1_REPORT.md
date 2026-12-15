@@ -1,5 +1,7 @@
 # University Wiki V1 — bàn giao
 
+> Chính sách mới 15/12/2026 theo Lead: người nhập có quyền Publisher được tự duyệt/xuất bản. Migration `20261215100000_wiki_self_review.sql` chưa áp dụng Development. Yêu cầu tách người duyệt trong checklist cũ bên dưới đã được thay thế; xem mục mới nhất trong PROGRESS.md.
+
 Cập nhật 14/12/2026 · `feature/university-wiki`. Code và local QA đã hoàn thiện; V1 đã triển khai Development ngày 12/12 lúc 16:12 giờ Việt Nam. **Chưa CLOSED** vì còn nghiệm thu nghiệp vụ live. Các ghi chú chờ credentials/migration trong lịch sử PROGRESS là trạng thái trước khi runner hoàn tất.
 
 Checkpoint code: `ec26e09` (database/deployment) và `7c87211` (ứng dụng/QA). Không merge main.

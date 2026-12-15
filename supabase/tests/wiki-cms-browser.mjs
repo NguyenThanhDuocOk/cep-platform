@@ -402,7 +402,7 @@ try {
     await button(editor, 'Submit for review').waitFor();
     await button(editor, 'Submit for review').click();
     await editor.getByRole('link', { name: /Revision 1 · In review/ }).waitFor();
-    assert.equal(await button(editor, 'Approve revision').count(), 0);
+    assert.equal(await button(editor, 'Approve revision').isEnabled(), true);
     await navigate(editor, wiki + '?q=Acceptance&status=pending_review&city=' + city.id);
     await editor.getByRole('link', { name: 'Local Acceptance University', exact: true }).waitFor();
     await login(publisher, actors[1], detail);
@@ -420,13 +420,12 @@ try {
     await button(editor, 'Save draft').click();
     await button(editor, 'Submit for review').click();
     await editor.getByRole('link', { name: /Revision 2 · In review/ }).waitFor();
-    await navigate(publisher, detail);
-    await button(publisher, 'Approve revision').click();
-    await publisher.getByRole('link', { name: /Revision 2 · Approved/ }).waitFor();
+    await button(editor, 'Approve revision').click();
+    await editor.getByRole('link', { name: /Revision 2 · Approved/ }).waitFor();
     assert.equal((await guest.request.get(origin + publicURL)).status(), 404);
-    await button(publisher, 'Publish revision').click();
-    await publisher.getByRole('link', { name: /Revision 2 · Published/ }).waitFor();
-    console.log('Browser: translation, media and independent reject/revise/publish passed');
+    await button(editor, 'Publish revision').click();
+    await editor.getByRole('link', { name: /Revision 2 · Published/ }).waitFor();
+    console.log('Browser: translation, media, independent rejection and contributor approve/publish passed');
     assert.equal((await guest.request.get(origin + mediaUrl)).status(), 200);
     await navigate(guest, '/en/');
     await guest.getByRole('link', { name: 'Local Acceptance University', exact: true }).first().waitFor();

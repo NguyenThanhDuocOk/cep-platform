@@ -1,5 +1,7 @@
 # WIKI-UX-001 — Product Experience Refinement
 
+> Chính sách mới 15/12/2026 theo Lead: người nhập có quyền Publisher được tự duyệt/xuất bản. Migration `20261215100000_wiki_self_review.sql` chưa áp dụng Development. Các kiểm tra tách người duyệt bên dưới là lịch sử QA trước thay đổi này; xem mục mới nhất trong PROGRESS.md.
+
 15/12/2026 · `feature/university-wiki` · Hoàn tất triển khai và QA cục bộ.
 
 ## Audit bằng trình duyệt

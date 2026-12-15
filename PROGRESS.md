@@ -1,5 +1,15 @@
 # Tiến độ CEP V0.1
 
+## Wiki — Người nhập tự duyệt khi có quyền Publisher · 15/12/2026
+
+- Theo yêu cầu mới của Lead trong chat, người góp nội dung có `wiki.publish` được tự duyệt, trả sửa và xuất bản revision của mình. Người chỉ có `wiki.edit` vẫn chỉ nhập/lưu/gửi duyệt. Chính sách này thay yêu cầu tách người nhập/người duyệt trong ghi chú lịch sử bên dưới.
+- Migration mới `20261215100000_wiki_self_review.sql` thay ba hàm workflow và thêm cờ `selfReview` trong capabilities. Giữ ACL, RLS, Auth/RBAC, nguồn xác minh, chống xung đột, bước duyệt trước xuất bản, audit/history và chặn demo. Rollback giữ dữ liệu tại `supabase/rollback/wiki_self_review.sql`. Không chỉnh migration đã triển khai.
+- UI chỉ mở nút tự duyệt khi database trả `selfReview=true`; Development chưa áp dụng migration giữ hành vi cũ. So sánh revision dùng cùng quyền quyết định.
+- Hồi quy PostgreSQL Development/Production PASS tự duyệt/xuất bản, từ chối Editor thường/Student/Guest, conflict, chặn xuất bản trước duyệt, private function, public visibility, bảo toàn dữ liệu/RLS/ACL và rollback. PASS lint/typecheck/build và 12/12 unit tests. Chrome PASS chính người nhập tự duyệt/xuất bản sau khi Publisher khác trả sửa, cùng hồi quy media/import/public/saved/compare/Portal, ba locale và 320/768/1280 px. PASS kiểm tra credentials trong mã và browser assets.
+- Chrome phát hiện và đã sửa regression capabilities làm mất cờ media: migration và rollback hiện giữ đầy đủ rankings/translation/media; regression đối chiếu toàn bộ capabilities trước/sau và rollback, lưu ảnh qua UI đã PASS.
+- Chưa chạy migration remote; cần duyệt mới trước khi áp dụng Development theo yêu cầu trước đó. Không xuất bản dữ liệu thật/demo, không thay Learning/Phuong/main.
+- Nghiệm thu sau triển khai: tài khoản có cả Wiki Editor + Wiki Publisher mở trường của mình → lưu → gửi duyệt → duyệt → xuất bản; kiểm tra public và lịch sử ghi cùng actor. Editor không có Publisher vẫn không thấy nút duyệt. Trước rollout cần đối chiếu remote history/compatibility, backup mới mã hóa + restore/compare PASS và áp dụng nguyên tử kèm ledger, dùng workflow backup hiện có. Không dùng lại gói SQL V1 cũ cho migration mới.
+
 ## WIKI-UX-001 — Hoàn tất cục bộ, QA PASS · 15/12/2026
 
 - Đã đi qua website bằng Chrome ở bốn vai trò Guest/Student/Editor/Publisher với 18 trường QA trong PostgreSQL cô lập; ảnh baseline thật tại `docs/wiki-ux/before-*.png`. Không dùng dữ liệu giả trên remote, không sửa trường thật. Browser connector/node REPL không khởi tạo được, nên dùng Chrome qua Playwright CLI để thao tác và chụp màn hình.

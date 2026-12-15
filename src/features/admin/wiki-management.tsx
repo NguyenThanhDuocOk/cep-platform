@@ -75,17 +75,20 @@ export async function WikiManagement({
     if (create && !edit) notFound();
     const selected = value(query, 'revision');
     if (selected && !wikiId.test(selected)) notFound();
-    const [response, city, province, major] = await Promise.all([
+    const [response, city, province, major, capabilities] = await Promise.all([
       slug ? client.rpc('wiki_get_revision', { school_slug: slug, revision: selected ?? null }) : null,
       readReferences('city'),
       readReferences('province'),
       readReferences('major'),
+      client.rpc('wiki_v1_capabilities'),
     ]);
     const error = response?.error || city.error || province.error || major.error;
     if (error) return errorPanel(error.code);
     if (slug && !response?.data) notFound();
     const references = { city: city.rows, province: province.rows, major: major.rows };
     const record: RecordDetail | undefined = response?.data ?? undefined;
+    const canDecide = permissions.includes('wiki.publish') &&
+      !!record && (!record.contributor || capabilities.data?.selfReview === true);
     if (record) record.content = { ...emptyDraft().content, ...record.content };
     if (record) record.revision.translation_state = JSON.stringify(record.revision.translation_state ?? {});
     const revision = record?.versions.find((version) => version.id === record.revision.id);
@@ -99,14 +102,13 @@ export async function WikiManagement({
       !record.versions.some((version) => ['draft', 'pending_review'].includes(version.status))
     )
       operations.push('copy');
-    if (permissions.includes('wiki.publish') && record && !record.contributor) {
+    if (canDecide) {
       if (state === 'pending_review') operations.push('approve', 'reject');
       if (state === 'approved') operations.push('publish', 'reject');
     }
     const comparison =
       record &&
-      permissions.includes('wiki.publish') &&
-      !record.contributor &&
+      canDecide &&
       record.published &&
       record.published !== record.revision.id
         ? await client.rpc('wiki_get_revision', { school_slug: slug, revision: record.published })
@@ -189,7 +191,7 @@ export async function WikiManagement({
               <span className="admin-account-badge">{t('live')}</span>
             )}
             {record.contributor &&
-              permissions.includes('wiki.publish') &&
+              !canDecide && permissions.includes('wiki.publish') &&
               revision?.status === 'pending_review' && <p className="muted">{t('separation')}</p>}
           </section>
         )}
@@ -211,8 +213,7 @@ export async function WikiManagement({
           translationAvailable={!!process.env.CEP_WIKI_TRANSLATE_URL}
           comparison={
             record &&
-            permissions.includes('wiki.publish') &&
-            !record.contributor &&
+            canDecide &&
             (state === 'pending_review' || state === 'approved') &&
             (comparison?.error ? (
               <p role="alert" className="data-callout">
