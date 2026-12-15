@@ -1,0 +1,91 @@
+{
+  "phase": "before",
+  "journeys": [],
+  "screens": [
+    {
+      "name": "home",
+      "height": 1965,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 9
+    },
+    {
+      "name": "listing",
+      "height": 1957,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 16
+    },
+    {
+      "name": "detail",
+      "height": 1970,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 1
+    },
+    {
+      "name": "mobile",
+      "height": 4091,
+      "viewport": 844,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 16
+    },
+    {
+      "name": "portal",
+      "height": 2031,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 1
+    },
+    {
+      "name": "saved",
+      "height": 2031,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 1
+    },
+    {
+      "name": "compare",
+      "height": 1957,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 16
+    },
+    {
+      "name": "management",
+      "height": 2004,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 6
+    },
+    {
+      "name": "editor",
+      "height": 5556,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 99
+    },
+    {
+      "name": "editor-form",
+      "height": 5556,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 99
+    },
+    {
+      "name": "queue",
+      "height": 1026,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 4
+    },
+    {
+      "name": "review",
+      "height": 5445,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 83
+    }
+  ],
+  "errors": []
+}

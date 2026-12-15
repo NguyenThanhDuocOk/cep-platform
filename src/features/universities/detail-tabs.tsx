@@ -1,13 +1,16 @@
 'use client';
 
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import { Expand } from 'lucide-react';
 import { Modal } from '@/components/ui/modal';
 
+const subscribeHash=(callback:()=>void)=>{window.addEventListener('hashchange',callback);return()=>window.removeEventListener('hashchange',callback);};
 export function DetailTabs({ tabs }: { tabs: { key: string; label: string; content: ReactNode }[] }) {
-  const [active, setActive] = useState(0);
+  const hash=useSyncExternalStore(subscribeHash,()=>window.location.hash,()=> '');
+  const active=Math.max(0,tabs.findIndex(tab=>hash==='#wiki-'+tab.key));
+  const setActive=(index:number)=>{history.replaceState(history.state,'','#wiki-'+tabs[index].key);window.dispatchEvent(new HashChangeEvent('hashchange'));};
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const id = useId();
 
@@ -29,12 +32,12 @@ export function DetailTabs({ tabs }: { tabs: { key: string; label: string; conte
       <div className="detail-tablist" role="tablist" aria-label={tabs[0].label}>
         {tabs.map((tab, index) => (
           <button type="button" key={tab.key} ref={(node) => { buttons.current[index] = node; }} role="tab"
-            id={id + '-tab-' + index} aria-controls={id + '-panel-' + index} aria-selected={active === index}
+            id={id + '-tab-' + index} aria-controls={'wiki-'+tab.key} aria-selected={active === index}
             tabIndex={active === index ? 0 : -1} onClick={() => setActive(index)} onKeyDown={(event) => onKeyDown(event, index)}>{tab.label}</button>
         ))}
       </div>
       {tabs.map((tab, index) => (
-        <div key={tab.key} className="detail-tabpanel" role="tabpanel" id={id + '-panel-' + index} aria-labelledby={id + '-tab-' + index}
+        <div key={tab.key} className="detail-tabpanel" role="tabpanel" id={'wiki-'+tab.key} aria-labelledby={id + '-tab-' + index}
           tabIndex={0} hidden={active !== index}>{tab.content}</div>
       ))}
     </div>

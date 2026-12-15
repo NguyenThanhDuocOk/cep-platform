@@ -5,10 +5,14 @@ import { useTranslations } from 'next-intl';
 import type { Locale } from '@/i18n/config';
 import { downloadFile } from './wiki-translations';
 import { importColumns, safeCsv, type ImportItem } from './wiki-import-columns';
+import { WikiContentSummary } from './wiki-content-preview';
+import type { References } from './wiki-model';
 
 type Result = { slug: string; status: string; code?: string };
 export function WikiImport({ locale }: { locale: Locale }) {
   const t = useTranslations('wikiV1');
+  const ux = useTranslations('wikiUx');
+  const [references, setReferences] = useState<References>({ city: [], province: [], major: [] });
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [columns, setColumns] = useState<string[]>([]);
@@ -38,16 +42,46 @@ export function WikiImport({ locale }: { locale: Locale }) {
         setItems(data.items);
         setBatchHash(data.batchHash);
         setColumns(data.columns);
+        setReferences(data.references ?? { city: [], province: [], major: [] });
       } catch {
         setError('importFailed');
         setItems([]);
       }
     });
+  const primaryMapping = [
+    'university_slug',
+    'city_code',
+    'institution_type',
+    'name_vi',
+    'name_en',
+    'name_zh-cn',
+  ];
+  const mappingField = (name: string) => (
+    <label key={name}>
+      {name}
+      <select
+        disabled={pending}
+        value={mapping[name] ?? (columns.includes(name) ? name : '')}
+        onChange={(event) => {
+          setMapping((previous) => ({ ...previous, [name]: event.target.value }));
+          setItems([]);
+        }}
+      >
+        <option value="">—</option>
+        {columns.map((column) => (
+          <option value={column} key={column}>
+            {column}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   const valid = items.filter((item) => ['create', 'update'].includes(item.action));
   return (
-    <details className="admin-panel wiki-section">
+    <details className="admin-panel wiki-section wiki-bulk-import" id="wiki-bulk-import">
       <summary>{t('bulkImport')}</summary>
       <p className="muted">{t('importHint')}</p>
+      <p className="muted">{ux('fileLimit')}</p>
       <div className="admin-quick-actions">
         <a
           className="button button-outline"
@@ -99,28 +133,13 @@ export function WikiImport({ locale }: { locale: Locale }) {
         {columns.length > 0 && (
           <details>
             <summary>{t('columnMapping')}</summary>
-            <div className="wiki-grid">
-              {importColumns.map((name) => (
-                <label key={name}>
-                  {name}
-                  <select
-                    disabled={pending}
-                    value={mapping[name] ?? (columns.includes(name) ? name : '')}
-                    onChange={(event) => {
-                      setMapping((previous) => ({ ...previous, [name]: event.target.value }));
-                      setItems([]);
-                    }}
-                  >
-                    <option value="">—</option>
-                    {columns.map((column) => (
-                      <option value={column} key={column}>
-                        {column}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
-            </div>
+            <div className="wiki-grid">{primaryMapping.map(mappingField)}</div>
+            <details className="wiki-more-mapping">
+              <summary>{ux('moreMapping')}</summary>
+              <div className="wiki-grid">
+                {importColumns.filter((name) => !primaryMapping.includes(name)).map(mappingField)}
+              </div>
+            </details>
           </details>
         )}
         {error && <p role="alert">{t(error)}</p>}
@@ -146,7 +165,7 @@ export function WikiImport({ locale }: { locale: Locale }) {
                       {item.draft && (
                         <details>
                           <summary>{t('previewContent')}</summary>
-                          <pre className="wiki-json">{JSON.stringify(item.draft, null, 2)}</pre>
+                          <WikiContentSummary draft={item.draft} references={references} locale={locale} />
                         </details>
                       )}
                     </td>

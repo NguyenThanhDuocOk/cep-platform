@@ -99,6 +99,8 @@ export type University = {
   illustrative?: boolean;
   foundedYear?: number;
   featuredRank?: number;
+  tuition?: { amount:number;currency:string;period:string|null }[];
+  programCount?:number;
   labels?: Partial<Record<Filter, Record<string, Localized>>>;
   details?: UniversityDetails;
 };

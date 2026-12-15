@@ -7,6 +7,7 @@ import { readUserContext } from '@/features/auth/session';
 import type { QueryParams } from './account-data';
 import { WikiEditor } from './wiki-editor';
 import { WikiImport } from './wiki-import';
+import { WikiRevisionComparison } from './wiki-content-preview';
 import {
   emptyDraft,
   label,
@@ -35,9 +36,10 @@ export async function WikiManagement({
   slug?: string;
   permissions: readonly string[];
 }) {
-  const [session, t] = await Promise.all([
+  const [session, t, ux] = await Promise.all([
     readUserContext(),
     getTranslations({ locale, namespace: 'wikiCms' }),
+    getTranslations({ locale, namespace: 'wikiUx' }),
   ]);
   if (!session)
     return (
@@ -101,6 +103,20 @@ export async function WikiManagement({
       if (state === 'pending_review') operations.push('approve', 'reject');
       if (state === 'approved') operations.push('publish', 'reject');
     }
+    const comparison =
+      record &&
+      permissions.includes('wiki.publish') &&
+      !record.contributor &&
+      record.published &&
+      record.published !== record.revision.id
+        ? await client.rpc('wiki_get_revision', { school_slug: slug, revision: record.published })
+        : null;
+    const before = comparison?.data as RecordDetail | undefined;
+    if (before) before.content = { ...emptyDraft().content, ...before.content };
+    const decision = record?.history.find(
+      (event) => event.to_status === 'rejected' || event.to_status === 'published'
+    );
+    const rejection = decision?.to_status === 'rejected' && decision.note ? decision : undefined;
     const detailPath = path + slug + '/';
     const names = Object.fromEntries(
       record?.content.university_translations.map((row) => [row.locale, row.name]) ?? []
@@ -127,36 +143,61 @@ export async function WikiManagement({
             </Link>
           )}
         </div>
-        <h2>{create ? t('create') : label(names, locale) || slug}</h2>
+        <h1 className="wiki-page-title">{create ? t('create') : label(names, locale) || slug}</h1>
         {record && state && (
-          <section className="admin-panel">
-            <h3>{t('versions')}</h3>
-            <ul className="admin-activity-list">
-              {record.versions.map((version) => (
-                <li key={version.id}>
-                  <Link
-                    className="text-link"
-                    aria-current={version.id === revision?.id ? 'page' : undefined}
-                    href={
-                      version.id === record.versions[0].id
-                        ? detailPath
-                        : detailPath + '?revision=' + version.id
-                    }
-                  >
-                    {t('version', { version: version.version_no })} · {t(`status.${versionStatus(version)}`)}
-                  </Link>
-                  {version.id === record.published && (
-                    <span className="admin-account-badge" data-positive="true">
-                      {t('live')}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+          <section className="wiki-version-strip">
+            <details>
+              <summary>{ux('revisionHistory')}</summary>
+              <ul className="admin-activity-list">
+                {record.versions
+                  .filter((version) => version.id !== revision?.id)
+                  .map((version) => (
+                    <li key={version.id}>
+                      <Link
+                        className="text-link"
+                        aria-current={version.id === revision?.id ? 'page' : undefined}
+                        href={
+                          version.id === record.versions[0].id
+                            ? detailPath
+                            : detailPath + '?revision=' + version.id
+                        }
+                      >
+                        {t('version', { version: version.version_no })} ·{' '}
+                        {t(`status.${versionStatus(version)}`)}
+                      </Link>
+                      {version.id === record.published && (
+                        <span className="admin-account-badge" data-positive="true">
+                          {t('live')}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            </details>
+            <Link
+              className="text-link"
+              href={
+                record.revision.id === record.versions[0].id
+                  ? detailPath
+                  : detailPath + '?revision=' + record.revision.id
+              }
+              aria-current="page"
+            >
+              {t('version', { version: record.revision.version_no })} · {t('status.' + state)}
+            </Link>
+            {record.published === record.revision.id && (
+              <span className="admin-account-badge">{t('live')}</span>
+            )}
             {record.contributor &&
               permissions.includes('wiki.publish') &&
               revision?.status === 'pending_review' && <p className="muted">{t('separation')}</p>}
           </section>
+        )}
+        {rejection && (
+          <aside className="data-callout wiki-rejection">
+            <strong>{ux('rejection')}</strong>
+            <p>{rejection.note}</p>
+          </aside>
         )}
         <WikiEditor
           key={revision?.id ?? 'create'}
@@ -167,10 +208,31 @@ export async function WikiManagement({
           editable={edit && (create || state === 'draft')}
           operations={operations}
           created={value(query, 'saved') === '1'}
+          translationAvailable={!!process.env.CEP_WIKI_TRANSLATE_URL}
+          comparison={
+            record &&
+            permissions.includes('wiki.publish') &&
+            !record.contributor &&
+            (state === 'pending_review' || state === 'approved') &&
+            (comparison?.error ? (
+              <p role="alert" className="data-callout">
+                {t('result.failed')}
+              </p>
+            ) : (
+              <WikiRevisionComparison
+                locale={locale}
+                references={references}
+                before={before ? { fields: before.revision, content: before.content } : undefined}
+                after={{ fields: record.revision, content: record.content }}
+              />
+            ))
+          }
         />
         {record && (
-          <section className="admin-panel">
-            <h2>{t('history')}</h2>
+          <details className="admin-panel wiki-history">
+            <summary>
+              {t('history')} ({record.history.length})
+            </summary>
             <ul className="admin-activity-list">
               {record.history.map((event) => (
                 <li key={event.id}>
@@ -186,14 +248,16 @@ export async function WikiManagement({
                         )}
                       </small>
                     )}
-                    <small>{event.actor_id ?? '—'}</small>
+                    <small title={event.actor_id ?? undefined}>
+                      {event.actor_id === session.user.id ? ux('you') : ux('otherStaff')}
+                    </small>
                     {event.note && <small>{event.note}</small>}
                   </div>
                   <time dateTime={event.created_at}>{formatDate.format(new Date(event.created_at))}</time>
                 </li>
               ))}
             </ul>
-          </section>
+          </details>
         )}
       </>
     );
@@ -201,7 +265,8 @@ export async function WikiManagement({
 
   const search = value(query, 'q')?.trim().slice(0, 150) ?? '';
   const rawStatus = value(query, 'status');
-  const status = statuses.find((item) => item === rawStatus) ?? '';
+  const status =
+    statuses.find((item) => item === rawStatus) ?? (rawStatus === undefined && !edit ? 'pending_review' : '');
   const rawCity = value(query, 'city');
   const city = rawCity && wikiId.test(rawCity) ? rawCity : '';
   const requested = Number(value(query, 'page'));
@@ -223,7 +288,6 @@ export async function WikiManagement({
 
   return (
     <>
-      {edit && <WikiImport locale={locale} />}
       <section className="admin-panel">
         <div className="wiki-list-heading">
           <h2>{t('universities')}</h2>
@@ -233,6 +297,17 @@ export async function WikiManagement({
             </Link>
           )}
         </div>
+        <nav className="wiki-queue-tabs" aria-label={t('state')}>
+          {['', 'draft', 'pending_review', 'approved', 'published'].map((state) => (
+            <Link
+              key={state}
+              aria-current={state === status ? 'page' : undefined}
+              href={path + '?' + new URLSearchParams({ q: search, city, status: state }).toString()}
+            >
+              {state ? t('status.' + state) : ux('allUniversities')}
+            </Link>
+          ))}
+        </nav>
         <form className="admin-account-filters" action={path}>
           <label>
             {t('search')}
@@ -310,6 +385,7 @@ export async function WikiManagement({
           {page < lastPage && <Link href={pageHref(page + 1)}>{t('next')}</Link>}
         </nav>
       </section>
+      {edit && <WikiImport locale={locale} />}
     </>
   );
 }

@@ -1,0 +1,6 @@
+{
+  "phase": "after",
+  "publisherDefaultStatus": "pending_review",
+  "openReviewSteps": 1,
+  "comparePreviousVersionExtraNavigationSteps": 0
+}

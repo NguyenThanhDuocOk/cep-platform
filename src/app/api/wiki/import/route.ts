@@ -128,7 +128,7 @@ export async function POST(request: Request) {
       }
     }
     return NextResponse.json(
-      { items, columns: parsed.columns, batchHash: createHash('sha256').update(buffer).digest('hex') },
+      { items, references, columns: parsed.columns, batchHash: createHash('sha256').update(buffer).digest('hex') },
       { headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch (error) {

@@ -54,7 +54,7 @@ type Preferences = {
   compared: string[];
   toggleFavorite: (slug: string) => void;
   toggleCompare: (slug: string) => void;
-  openPreview: (mode: 'consultation') => void;
+  openPreview: (mode: 'consultation'|'compare') => void;
   signedIn: boolean;
   saving: boolean;
   savedUnavailable: boolean;

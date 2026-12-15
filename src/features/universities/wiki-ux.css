@@ -1,0 +1,74 @@
+/* University research surfaces only; shared Learning styles remain untouched. */
+.directory-hero-inner { padding-block: 14px 22px; }
+.directory-hero .eyebrow { display: none; }
+.directory-hero h1 { font-size: clamp(1.75rem, 3.5vw, 2.65rem); }
+.directory-hero p { max-width: 720px; margin-top: 7px; }
+.directory-body { padding-top: 20px; }
+.listing-filter { box-shadow: none; padding: 18px; }
+.wiki-search-primary { display: flex; align-items: flex-end; gap: 12px; }
+.wiki-search-primary .name-field { flex: 1; min-width: 0; }
+.wiki-search-primary .field > span:first-child { font-weight: 650; }
+.wiki-filter-toggle { display: none; }
+.wiki-filter-apply { display: none; }
+.wiki-filter-body { margin-top: 14px; }
+.wiki-filter-body .degree-picker { margin: 0; padding: 3px; background: var(--surface-muted); }
+.wiki-filter-body .degree-picker span { min-height: 38px; }
+.wiki-filter-row { display: flex; gap: 16px; align-items: flex-start; margin-top: 14px; }
+.wiki-filter-row > .field { flex: 0 1 300px; }
+.wiki-filter-row > .button { margin-left: auto; align-self: flex-end; }
+.wiki-filter-row .advanced-filter { flex: 1; margin: 22px 0 0; min-width: 0; }
+.wiki-filter-row .advanced-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap: 12px; }
+.directory-results { padding-top: 18px; }
+.school-card { box-shadow: none; }
+.school-card-media { aspect-ratio: 2.35; }
+.school-card-content { padding-top: 8px; }
+.school-card-facts { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: grid; gap: 8px; }
+.school-card-facts div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: .8rem; }
+.school-card-facts dt { color: var(--muted); }
+.school-card-facts dd { text-align: end; font-weight: 650; }
+.school-scholarship-note { margin-top: 9px; color: var(--secondary); font-size: .8rem; }
+.school-description { -webkit-line-clamp: 2; font-size: .85rem; margin-top: 9px; }
+.school-cover { height: 180px; }
+.school-identity h1 { font-size: clamp(1.65rem,3vw,2.3rem); }
+.school-research-facts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border: 1px solid var(--border); border-radius: 9px; overflow: hidden; background: var(--surface); margin-block: 18px; }
+.school-research-facts a { display: flex; flex-direction: column; gap: 8px; padding: 18px; border-inline-end: 1px solid var(--border); }
+.school-research-facts a:last-child { border: 0; }
+.school-research-facts a:hover { background: var(--surface-muted); }
+.school-research-facts span { font-size: .8rem; color: var(--muted); }
+.school-research-facts strong { font-size: .95rem; color: var(--secondary); }
+.detail-tablist { flex-wrap: nowrap; }
+.detail-tabpanel { scroll-margin-top: calc(var(--header-height) + 20px); }
+@media (max-width: 700px) {
+  .directory-hero-inner { padding-block: 12px 18px; }
+  .directory-hero h1 { font-size: 1.8rem; line-height: 1.15; }
+  .directory-hero p { font-size: .85rem; line-height: 1.5; }
+  .directory-image-credit { display: none; }
+  .directory-hero > img { display: none; }
+  .directory-hero::after { background: var(--brand-burgundy); }
+  .directory-body { padding-top: 14px; }
+  .listing-filter { padding: 12px; }
+  .wiki-search-primary { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+  .wiki-search-primary .name-field { grid-column: 1/-1; }
+  .wiki-search-primary .button { min-height: 40px; padding: 8px 12px; }
+  .wiki-filter-toggle { display: flex; }
+  .wiki-filter-apply { display: flex; width: 100%; justify-content: center; margin-top: 12px; }
+  .wiki-filter-body[data-open='false'] { display: none; }
+  .wiki-filter-row { flex-direction: column; gap: 10px; }
+  .wiki-filter-row > .field, .wiki-filter-row .advanced-filter { flex-basis: auto; width: 100%; margin: 0; }
+  .wiki-filter-row > .button { margin-left: 0; align-self: flex-start; }
+  .wiki-filter-body .degree-picker { display: flex; overflow-x: auto; padding: 3px; }
+  .wiki-filter-body .degree-picker label { flex: 0 0 auto; }
+  .wiki-filter-body .degree-picker span { padding-inline: 12px; }
+  .results-toolbar { gap: 12px; }
+  .result-controls { gap: 8px; width: 100%; justify-content: space-between; }
+  .saved-toggle { font-size: .8rem; }
+  .school-cover { height: 135px; }
+  .school-identity { padding: 14px; }
+  .school-identity-logo { width: 48px; height: 48px; flex-basis: 48px; }
+  .identity-actions { width: 100%; display: flex; gap: 8px; flex-wrap: wrap; }
+  .identity-actions .button { min-height: 40px; padding: 8px 12px; }
+  .school-research-facts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .school-research-facts a { padding: 13px; border-bottom: 1px solid var(--border); }
+  .school-research-facts a:nth-child(even) { border-inline-end: 0; }
+  .school-research-facts a:nth-child(n+3) { border-bottom: 0; }
+}

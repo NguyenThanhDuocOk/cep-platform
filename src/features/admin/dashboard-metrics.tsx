@@ -1,4 +1,6 @@
 import 'server-only';
+import Link from 'next/link';
+import { localPath } from '@/i18n/config';
 import { getTranslations } from 'next-intl/server';
 import type { Locale } from '@/i18n/config';
 import { accountKeys, wikiKeys, type DashboardData } from './dashboard-data';
@@ -25,12 +27,14 @@ export async function DashboardMetrics({ locale, metrics, showPlatform, wikiPage
         </dl>
       </> : <p className="data-callout" role="status">{t(`metricStates.${platform.status}`)}</p>}
     </section>}
-    <section className="admin-panel" aria-labelledby="admin-wiki-metrics">
+    <section className={wikiPage?'admin-panel wiki-metrics-compact':'admin-panel'} aria-labelledby="admin-wiki-metrics">
       <h2 id="admin-wiki-metrics">{wikiPage ? t('wikiRevisions') : t('pages.wiki')}</h2>
       {wiki.status === 'ready' ? <>
         <p className="admin-metric-note muted">{t('countScope')}</p>
         <dl className="admin-metrics">
-          {wikiKeys.map(key => <div key={key}><dt>{t(`counts.${key}`)}</dt><dd>{number.format(wiki.value[key])}</dd></div>)}
+          {wikiKeys.map(key => <div key={key}><dt>{t(`counts.${key}`)}</dt><dd>{wikiPage?
+            <Link href={localPath(locale,'/admin/wiki')+'?status='+({universities:'',published:'published',pending_review:'pending_review',draft:'draft'}[key])}>{number.format(wiki.value[key])}</Link>
+            :number.format(wiki.value[key])}</dd></div>)}
         </dl>
       </> : <p className="data-callout" role="status">{t(`metricStates.${wiki.status}`)}</p>}
     </section>

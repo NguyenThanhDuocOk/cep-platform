@@ -1,0 +1,104 @@
+{
+  "phase": "after",
+  "journeys": [],
+  "screens": [
+    {
+      "name": "home",
+      "height": 1965,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 9
+    },
+    {
+      "name": "listing",
+      "height": 1869,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 16
+    },
+    {
+      "name": "detail",
+      "height": 1892,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 1
+    },
+    {
+      "name": "mobile",
+      "height": 3963,
+      "viewport": 844,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 4
+    },
+    {
+      "name": "portal",
+      "height": 1731,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 1
+    },
+    {
+      "name": "saved",
+      "height": 1731,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 1
+    },
+    {
+      "name": "compare",
+      "height": 1869,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 16
+    },
+    {
+      "name": "management",
+      "height": 1968,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 6
+    },
+    {
+      "name": "editor",
+      "height": 1439,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 15
+    },
+    {
+      "name": "editor-form",
+      "height": 1439,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 15
+    },
+    {
+      "name": "queue",
+      "height": 1000,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 4
+    },
+    {
+      "name": "review",
+      "height": 1196,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 2
+    },
+    {
+      "name": "conflict",
+      "height": 1512,
+      "viewport": 1000,
+      "overflow": false,
+      "inputsWithLayoutBoxes": 15
+    }
+  ],
+  "autosave": {
+    "inflightEditsPreserved": true,
+    "conflictStopsAutosave": true,
+    "staleInputPreserved": true,
+    "publishedContentUnchanged": true
+  },
+  "errors": []
+}

@@ -24,14 +24,17 @@ export function WikiTranslations({
   draft,
   editable,
   change,
+  available = false,
 }: {
   locale: Locale;
   draft: Draft;
   editable: boolean;
   change: (draft: Draft) => void;
+  available?: boolean;
 }) {
   const t = useTranslations('wikiV1');
   const fields = useTranslations('wikiCms');
+  const ux = useTranslations('wikiUx');
   const [source, setSource] = useState<Locale>('vi');
   const [target, setTarget] = useState<Locale>('en');
   const [section, setSection] = useState('all');
@@ -65,9 +68,10 @@ export function WikiTranslations({
     }
   };
   return (
-    <details className="admin-panel wiki-section">
+    <details className="admin-panel wiki-section" open>
       <summary>{t('translations')}</summary>
-      <p className="muted">{t('translationHint')}</p>
+      <p className="muted">{ux('translationStep')}</p>
+      {!available && <p className="data-callout">{ux('translationUnavailable')}</p>}
       <p role="status">{t('translationStatus', status)}</p>
       {editable && (
         <div className="admin-account-form">
@@ -135,7 +139,7 @@ export function WikiTranslations({
             <button
               type="button"
               className="button button-outline"
-              disabled={pending || source === target}
+              disabled={!available || pending || source === target}
               onClick={() =>
                 start(async () => {
                   if (overwrite && !window.confirm(t('overwriteConfirm'))) return;
@@ -190,7 +194,8 @@ export function WikiTranslations({
               <legend>{t('previewTranslations')}</legend>
               {preview.segments.map((item, index) => (
                 <label key={item.key}>
-                  {item.key}
+                  {fields('section.' + (item.section || item.key.split('.')[0]))} ·{' '}
+                  {fields('field.' + (item.field || item.key.split('.').at(-2)))}
                   <small className="muted" lang={preview.source}>
                     {item.source}
                   </small>

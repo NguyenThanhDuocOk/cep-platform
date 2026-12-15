@@ -1,4 +1,5 @@
 'use client';
+import './wiki-ux.css';
 
 import { useRef, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -14,6 +15,7 @@ import { SchoolGrid } from './school-card';
 
 export function SchoolListing({ schools }: { schools: University[] }) {
   const t = useTranslations();
+  const ux=useTranslations('wikiUx');
   const locale = useLocale() as Locale;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -82,11 +84,11 @@ export function SchoolListing({ schools }: { schools: University[] }) {
             onClick={() => update({ [chip.key]: '', page: '' })}>{chip.value}<X size={14} /></button>)}
           <button type="button" className="text-link" onClick={reset}>{t('clear')}</button>
         </div>}
-        {results.length ? <SchoolGrid schools={results} locale={locale} list={list} /> : (
+        {results.length ? <div inert={pending}><SchoolGrid schools={results} locale={locale} list={list} /></div> : (
           <div className="empty-state">
             {savedEmpty ? <Bookmark size={30} /> : <Search size={30} />}
             <h3>{t(savedEmpty ? 'emptySaved' : 'empty')}</h3>
-            <p>{t(savedEmpty ? 'emptySavedHint' : 'emptyHint')}</p>
+            <p>{savedEmpty?t('emptySavedHint'):ux('noResults')}</p>
             <button type="button" className="button button-outline" onClick={reset}>{t('reset')}</button>
           </div>
         )}

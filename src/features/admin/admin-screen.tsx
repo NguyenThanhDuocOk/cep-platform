@@ -79,7 +79,7 @@ export async function AdminScreen({ locale, page, accountCode, wikiSchool, query
         <li><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{t(`pages.${page}`)}</span></li>
       </ol>
     </nav>
-    <h1>{t(`pages.${page}`)}</h1>
+    {!(wiki&&(wikiSchool||query.create==='1'))&&<h1>{t(`pages.${page}`)}</h1>}
     {metrics && <Suspense fallback={<p className="admin-panel muted" role="status">{t('loadingMetrics')}</p>}>
       <DashboardMetrics locale={locale} metrics={metrics} showPlatform={showPlatform} wikiPage={wiki} />
     </Suspense>}

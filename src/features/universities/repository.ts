@@ -115,7 +115,7 @@ async function load(slugs?: string[], includeDetail = !!slugs): Promise<Universi
   });
   if (!selected.length) return [];
   const scope: RevisionScope = { column: 'revision_id', values: selected.map(s => s.revision.id) };
-  const [translations, cities, provinces, majors, programs, scholarships, media, detailRows] = await Promise.all([
+  const [translations, cities, provinces, majors, programs, scholarships, media, detailRows, cardCosts] = await Promise.all([
     rows<Translation>('university_translations', 'id,revision_id,locale,name,overview,student_life', scope),
     rows<CityRow>('cities', 'id,code,names,province_id'),
     rows<NamedRow>('provinces', 'id,code,names'),
@@ -124,6 +124,7 @@ async function load(slugs?: string[], includeDetail = !!slugs): Promise<Universi
     rows<Child<UniversityDetails['scholarships'][number]>>('scholarships', 'id,revision_id,cycle_id,type_code,name,details,source_id', scope),
     rows<Child<UniversityDetails['media'][number]>>('university_media', '*', scope),
     includeDetail ? readDetailRows(scope) : null,
+    includeDetail ? [] : rows<Child<Pick<UniversityDetails['costs'][number],'amount'|'currency'|'period'|'category'>>>('cost_items','revision_id,amount,currency,period,category',scope),
   ]);
   return selected.sort((a,b) => (a.revision.display_order ?? Infinity) - (b.revision.display_order ?? Infinity) || a.school.slug.localeCompare(b.school.slug)).map(({ school, revision: r }) => {
     const forRevision = <T extends { revision_id: string },>(items: T[]) => items.filter(item => item.revision_id === r.id);
@@ -154,6 +155,7 @@ async function load(slugs?: string[], includeDetail = !!slugs): Promise<Universi
       slug: school.slug, name: withLabelFallback(localized(tx, 'name')), city: city?.code ?? '', province: province?.code ?? '',
       classification: r.classification_codes, institutionType: r.institution_type,
       degree: filters?.degree ?? unique(schoolPrograms.map(p => p.degree_code)),
+      programCount:schoolPrograms.length,
       major: filters?.major ?? majorCodes,
       instruction: filters?.instruction ?? unique(schoolPrograms.flatMap(p => p.instruction_codes)),
       scholarshipType: filters?.scholarshipType ?? unique(schoolScholarships.map(s => s.type_code)),
@@ -161,6 +163,7 @@ async function load(slugs?: string[], includeDetail = !!slugs): Promise<Universi
       logoUrl: schoolMedia.find(m => m.kind === 'logo')?.asset_url,
       website: r.official_website ?? undefined, description: overview.vi, foundedYear: r.founded_year ?? undefined,
       featuredRank: r.featured_rank ?? undefined, labels, ...(details ? { details } : { overview }),
+      tuition: forRevision(detailRows?.costs??cardCosts).filter(cost=>cost.category==='tuition').map(({amount,currency,period})=>({amount,currency,period})),
       source: { status: r.development_sample ? 'sample' : 'published' },
     };
   });

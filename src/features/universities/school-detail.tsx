@@ -1,3 +1,4 @@
+import './wiki-ux.css';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
@@ -12,9 +13,12 @@ import { SchoolActions } from './school-actions';
 import { SchoolGrid } from './school-card';
 import { coverPath } from './search';
 import { ResearchVisit } from './research-visit';
+import { tuitionSummary } from './tuition';
 
 export async function SchoolDetail({ school, related, locale }: { school: University; related: University[]; locale: Locale }) {
   const t = await getTranslations();
+  const ux=await getTranslations('wikiUx');
+  const fee=tuitionSummary(school,locale);
   const schoolPath = localPath(locale, '/schools');
   const cover = school.wideCover ?? coverPath(school);
   const verified = t('notVerified');
@@ -29,12 +33,12 @@ export async function SchoolDetail({ school, related, locale }: { school: Univer
     { label: t('city'), value: location, icon: MapPin },
     { label: t('institutionType'), value: institutionTypes[school.institutionType][locale], icon: Landmark },
     { label: t('degree'), value: modes || verified, icon: GraduationCap },
-    { label: t('founded'), value: school.foundedYear ?? verified, icon: CalendarDays },
+    ...(school.foundedYear?[{ label: t('founded'), value: school.foundedYear, icon: CalendarDays }]:[]),
     { label: t('official'), value: official, icon: Globe2 },
   ];
 
   const sampleNotice = school.source.status === 'sample' && <p className="data-callout"><Info size={17} />{t('mockNote')}</p>;
-  const noData = <div className="data-unavailable"><CircleHelp size={20} /><div><strong>{verified}</strong><p>{t('checkOfficial')}</p></div></div>;
+  const noData = <div className="data-unavailable"><CircleHelp size={20} /><div><strong>{verified}</strong><p>{t('checkOfficial')}</p><a className="text-link" href="#wiki-sources">{ux('checkSources')}</a></div></div>;
   const d = school.details;
   const loc = (value: Localized | null | undefined) => value?.[locale] || value?.vi || value?.en || value?.['zh-cn'] || verified;
   const localizedText = (value: Localized | undefined) => value?.[locale]
@@ -127,6 +131,12 @@ export async function SchoolDetail({ school, related, locale }: { school: Univer
         <div className="identity-actions"><SchoolActions slug={school.slug} variant="both" />{school.website && official}</div>
       </div>
     </section>
+    <nav className="school-research-facts" aria-label={t('quickInfo')}>
+      <a href="#wiki-cost"><span>{ux('tuition')}</span><strong>{fee?(fee.text?fee.text+(fee.period?' / '+t('period_'+fee.period):''):ux('costLevels',{count:fee.rates})):ux('noTuition')}</strong></a>
+      <a href="#wiki-scholarships"><span>{t('scholarships')}</span><strong>{ux(school.scholarshipType.length?'scholarshipAvailable':'scholarshipMissing')}</strong></a>
+      <a href="#wiki-admission"><span>{ux('admission')}</span><strong>{ux('viewRequirements')}</strong></a>
+      <a href="#wiki-programs"><span>{t('programs')}</span><strong>{school.programCount?ux('programCount',{count:school.programCount}):verified}</strong></a>
+    </nav>
     <div className="detail-main">
       <DetailTabs tabs={tabs} />
       <aside className="quick-info">

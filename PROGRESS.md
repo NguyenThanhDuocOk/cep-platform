@@ -1,5 +1,14 @@
 # Tiến độ CEP V0.1
 
+## WIKI-UX-001 — Hoàn tất cục bộ, QA PASS · 15/12/2026
+
+- Đã đi qua website bằng Chrome ở bốn vai trò Guest/Student/Editor/Publisher với 18 trường QA trong PostgreSQL cô lập; ảnh baseline thật tại `docs/wiki-ux/before-*.png`. Không dùng dữ liệu giả trên remote, không sửa trường thật. Browser connector/node REPL không khởi tạo được, nên dùng Chrome qua Playwright CLI để thao tác và chụp màn hình.
+- Audit xác nhận: mobile phải cuộn qua bộ lọc trước khi thấy trường; trang chi tiết dành nhiều diện tích cho ảnh; Portal lặp thẻ lớn; Editor hiển thị ba ngôn ngữ cùng lúc; trang duyệt QA dài 5.445 px và thiếu so sánh nội dung. Ưu tiên sửa theo ảnh/luồng thực tế, giữ nền Crimson Editorial.
+- Đã triển khai workspace theo mục/ngôn ngữ, toolbar lưu/preview/gửi duyệt, autosave tùy chọn cho draft hợp lệ sau 8 giây yên lặng và dừng khi xung đột; so sánh revision theo nội dung thay vì UUID; làm gọn import/media, tìm kiếm/filter mobile, thông tin học phí/chương trình và Portal saved/recent.
+- PASS lint, typecheck, production build, 12/12 access/model/UX tests và hồi quy PostgreSQL Development/Production. Chrome PASS toàn luồng nhập/dịch JSON/ảnh/trả sửa/duyệt/xuất bản độc lập, public/search/filter/import/saved/compare. Autosave PASS giữ thao tác khi request đang chạy, dừng khi conflict hai tab, giữ input cũ và published không đổi. Matrix 189 route checks PASS, gồm bàn phím, preview/Escape, mục Sources/Programs/Media và áp dụng filter học bổng trên mobile. PASS kiểm tra credentials trong mã/assets và liên kết gallery. Runner đã được ổn định bằng chờ hydration/state và bỏ DOM ẩn streaming.
+- Đo cùng fixture và production build: đầu thẻ trường mobile 1.020 → 512 px; trang Editor 5.556 → 1.439 px, form ngôn ngữ cùng lúc 3 → 1; trang Publisher 5.445 → 1.196 px, mở bài chờ duyệt 3 → 1 thao tác. Số đo hiệu năng cục bộ và giới hạn ghi trong [WIKI_UX_REPORT.md](WIKI_UX_REPORT.md); không phải SLA/load test.
+- [Gallery trước/sau](docs/wiki-ux/index.html) có ảnh Chrome thật, import/media, mobile dark và conflict; có bước tự nghiệm thu và chạy fixture. Không migration remote, không sửa dữ liệu thật/demo/Learning/branch Phuong hay merge main. Gói frontend chưa được xác nhận triển khai hosting; nghiệm thu V1 bằng tài khoản/Storage thật là mốc riêng. Provider dịch chưa cấu hình; JSON fallback dùng được.
+
 ## University Wiki V1 — Đã triển khai Development, chờ nghiệm thu nghiệp vụ · 14/12/2026
 
 - Đối chiếu `.qa/wiki-v1-rollout-result.json`: runner hoàn tất ngày 12/12 lúc 16:12 giờ Việt Nam, exit code 0; `backupPassed`, `migrationCommitted`, `postflightPassed`, `finished` đều true. Bốn migration V1 đã triển khai, postflight kiểm ledger 11 mục, RPC/RLS/Storage và tương thích nền đạt. Không chạy lại migration hoặc backup đã hoàn tất.

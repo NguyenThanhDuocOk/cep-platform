@@ -93,6 +93,7 @@ async function PortalContent({ locale, section, languageSaved, user, t }: Portal
         <h1 id="portal-heading">{t(settings ? 'accountSettings' : 'dashboard')}</h1>
         {!settings && <p>{name ? t('welcomeName', { name }) : t('welcome')}</p>}
       </section>
+      {!settings && <Suspense fallback={<p role="status">{t('loadingPortal')}</p>}><MemberResearch locale={locale}/></Suspense>}
       <div className={settings ? 'portal-details portal-settings' : 'portal-details'}>
         <section className="portal-card" id="member-profile" tabIndex={-1} aria-labelledby="member-profile-title">
           <div className="portal-profile-heading">
@@ -127,7 +128,6 @@ async function PortalContent({ locale, section, languageSaved, user, t }: Portal
           </section>
         </>}
       </div>
-      {!settings && <Suspense fallback={<p role="status">{t('loadingPortal')}</p>}><MemberResearch locale={locale}/></Suspense>}
       {!settings && <section className="portal-modules" aria-labelledby="portal-modules-title">
         <h2 id="portal-modules-title">{t('explore')}</h2>
         <div className="portal-details">
