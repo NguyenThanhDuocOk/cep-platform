@@ -1,6 +1,6 @@
 # WIKI-UX-001 — Product Experience Refinement
 
-> Chính sách mới nhất 15/12/2026 theo Lead: Wiki Editor bấm **Xuất bản ngay** để lưu và hiển thị công khai, không cần duyệt/Publisher. Hai migration `20261215100000` và `20261215110000` chưa áp dụng Development. Các kiểm tra tách người duyệt bên dưới là lịch sử QA trước thay đổi; xem mục mới nhất trong PROGRESS.md.
+> Chính sách mới nhất 15/12/2026 theo Lead: Wiki Editor bấm **Xuất bản ngay** để lưu và hiển thị công khai, không cần duyệt/Publisher. Hai migration `20261215100000` và `20261215110000` đã triển khai Development lúc 15:01 giờ Việt Nam, backup/restore/compare và postflight PASS. Các kiểm tra tách người duyệt bên dưới là lịch sử QA trước thay đổi; xem mục mới nhất trong PROGRESS.md.
 
 15/12/2026 · `feature/university-wiki` · Hoàn tất triển khai và QA cục bộ.
 

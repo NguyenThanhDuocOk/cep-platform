@@ -1,6 +1,6 @@
 # University Wiki V1 — bàn giao
 
-> Chính sách mới nhất 15/12/2026 theo Lead: Wiki Editor bấm **Xuất bản ngay** để lưu và hiển thị công khai, không cần duyệt/Publisher. Hai migration `20261215100000` và `20261215110000` chưa áp dụng Development. Checklist tách người duyệt cũ bên dưới đã được thay thế; xem mục mới nhất trong PROGRESS.md.
+> Chính sách mới nhất 15/12/2026 theo Lead: Wiki Editor bấm **Xuất bản ngay** để lưu và hiển thị công khai, không cần duyệt/Publisher. Hai migration `20261215100000` và `20261215110000` đã triển khai Development lúc 15:01 giờ Việt Nam, backup/restore/compare và postflight PASS. Checklist tách người duyệt cũ bên dưới đã được thay thế; xem mục mới nhất trong PROGRESS.md.
 
 Cập nhật 14/12/2026 · `feature/university-wiki`. Code và local QA đã hoàn thiện; V1 đã triển khai Development ngày 12/12 lúc 16:12 giờ Việt Nam. **Chưa CLOSED** vì còn nghiệm thu nghiệp vụ live. Các ghi chú chờ credentials/migration trong lịch sử PROGRESS là trạng thái trước khi runner hoàn tất.
 
