@@ -1,0 +1,60 @@
+-- Run read-only after commit, using the verified Development connection.
+do $$
+declare signature text; caller text; endpoint record;
+begin
+  if (select array_agg(version || ':' || name order by version) from supabase_migrations.schema_migrations)
+    is distinct from array['20261130063458:university_wiki', '20261130074003:development_preview',
+      '20261201090000:shared_profile_rbac', '20261202090000:admin_dashboard_metrics',
+      '20261202150000:admin_accounts', '20261203100000:admin_roles_audit', '20261207100000:wiki_cms',
+      '20261212100000:wiki_v1_editor', '20261212110000:wiki_bulk_import',
+      '20261212120000:wiki_media', '20261212130000:wiki_member_research'] then
+    raise exception 'Unexpected Wiki V1 migration ledger';
+  end if;
+  for endpoint in select * from (values
+    ('public.wiki_save_draft(text,uuid,timestamptz,jsonb,jsonb)',false),
+    ('public.wiki_copy_draft(text,uuid)',false),
+    ('public.wiki_translation_request(text,integer,jsonb)',false),
+    ('public.wiki_import_drafts(text,jsonb,boolean)',false),
+    ('public.wiki_register_media(uuid,integer,integer,text,text,text)',false),
+    ('public.wiki_finish_media(uuid)',false),
+    ('public.wiki_saved_universities()',false),
+    ('public.wiki_save_university(text,text)',false),
+    ('public.wiki_media_asset(uuid)',true)
+  ) as rpc(signature,public_read) loop
+    if not exists(select 1 from pg_proc p where p.oid=to_regprocedure(endpoint.signature)
+      and p.prosecdef and p.proconfig=array['search_path=""']
+      and p.proowner=current_user::regrole
+      and has_function_privilege('authenticated',p.oid,'execute')
+      and has_function_privilege('anon',p.oid,'execute')=endpoint.public_read
+      and not has_function_privilege('service_role',p.oid,'execute')
+      and not exists(select 1 from aclexplode(p.proacl) a where a.privilege_type='EXECUTE'
+        and a.grantee not in(p.proowner,'authenticated'::regrole,
+          case when endpoint.public_read then 'anon'::regrole else p.proowner end))) then
+      raise exception 'Unexpected V1 endpoint grants/settings: %',endpoint.signature;
+    end if;
+  end loop;
+  if exists(select 1 from pg_class where oid in('public.university_rankings'::regclass,
+      'public.saved_universities'::regclass,'public.university_research'::regclass,
+      'storage.objects'::regclass) and not relrowsecurity)
+    or not exists(select 1 from storage.buckets where id='wiki-media' and not public
+      and file_size_limit=8388608 and allowed_mime_types=array['image/webp'])
+    or (select count(*) from pg_policy where polrelid='storage.objects'::regclass
+      and polname in('wiki_media_restrict_read','wiki_media_restrict_insert',
+        'wiki_media_restrict_update','wiki_media_restrict_delete') and not polpermissive) <> 4
+    or has_function_privilege('authenticated','public.wiki_save_draft_legacy(text,uuid,timestamptz,jsonb,jsonb)','execute')
+    or exists(select 1 from public.university_revisions where development_sample and status='published')
+    or to_regprocedure('public.admin_account(text)') is null
+    or to_regprocedure('public.current_permissions()') is null then
+    raise exception 'Wiki V1 RLS, Storage or platform compatibility check failed';
+  end if;
+end;
+$$;
+
+do $$ begin
+ if current_database()<>'postgres' or current_user<>'postgres' or to_regclass('cep_wiki.preview_users') is null or to_regprocedure('public.wiki_publish_draft(text,uuid,timestamptz,jsonb,jsonb)') is not null
+ or not exists(select 1 from pg_proc where oid=to_regprocedure('cep_wiki.transition_university_revision(uuid,public.university_revision_status,text)') and md5(replace(prosrc,E'\r',''))='3d947af571615d725c5416a62709b528')
+ or not exists(select 1 from pg_proc where oid=to_regprocedure('public.transition_university_revision(uuid,public.university_revision_status,text)') and md5(replace(prosrc,E'\r',''))='62bff09e205e66eabf546e941e5983ae')
+ or not exists(select 1 from pg_proc where oid=to_regprocedure('public.wiki_review_revision(uuid,timestamptz,text,text)') and md5(replace(prosrc,E'\r',''))='f91fab8684199f2972747b04171ccc53')
+ or not exists(select 1 from pg_proc where oid=to_regprocedure('public.wiki_v1_capabilities()') and md5(replace(prosrc,E'\r',''))='404820881763888c7e0228779aed4bea')
+ then raise exception 'Unexpected pre-Wiki-Publish Development baseline or function drift'; end if;
+end; $$;
