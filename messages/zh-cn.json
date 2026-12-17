@@ -761,5 +761,61 @@
     "rejectionNoteRequired": "退回此版本前请填写修改要求。",
     "applyFilters": "应用筛选",
     "publishNow": "立即发布"
+  },
+  "wikiManage": {
+    "edit": "编辑",
+    "hide": "取消发布",
+    "trash": "删除",
+    "restore": "恢复",
+    "actions": "操作",
+    "viewPublic": "在 Wiki 上查看",
+    "publish": "发布",
+    "updateWebsite": "保存并更新网站",
+    "featured": "推荐大学",
+    "websiteUpdated": "网站已更新。",
+    "localImages": "从设备上传图片",
+    "saveForImages": "上传前请保存草稿和图片来源。",
+    "replaceImage": "替换图库图片",
+    "addImage": "添加图库图片",
+    "confirmRights": "我有权使用这些图片。",
+    "uploading": "正在上传…",
+    "dropReplace": "拖放或选择替换图片",
+    "dropImages": "拖放或选择图片文件",
+    "uploadHint": "支持 JPEG、PNG 和 WebP，每张不超过 8 MB。图片会保存到草稿。",
+    "uploadDone": "已保存 {completed} 张图片。",
+    "uploadFailed": "上传已停止，已保存 {completed} 张。请检查文件和来源后重试。",
+    "uploadConflict": "草稿已更改，请重新载入后再上传。已保存 {completed} 张。",
+    "oneImage": "校徽、封面或替换只能选择一个文件。",
+    "externalImage": "通过链接添加图片",
+    "manageMajors": "管理专业名称",
+    "saveMajor": "保存专业",
+    "majorInUse": "已有大学版本使用此专业。请保留原专业，按需添加新专业。",
+    "group": {
+      "overview": "概况与排名",
+      "programs": "专业与招生",
+      "finance": "奖学金与费用",
+      "campus": "住宿与材料",
+      "images": "图片",
+      "sources": "核实来源"
+    },
+    "state": {
+      "draft": "草稿",
+      "published": "已发布",
+      "hidden": "已隐藏",
+      "trash": "回收站"
+    },
+    "confirm": {
+      "hide": "从公开 Wiki 隐藏此大学？稍后可以重新发布。",
+      "trash": "将大学移入回收站？公开 Wiki 将不再显示，未保存的改动会丢失。",
+      "restore": "恢复此大学？删除前公开的版本将重新显示。",
+      "removeRow": "从草稿删除此条目？请保存以应用更改。",
+      "deleteMajor": "删除此未使用的专业？"
+    },
+    "wiki": {
+      "trash": "已移入回收站",
+      "hide": "已取消发布",
+      "restore": "已恢复",
+      "reopen": "已重新打开旧审核版本"
+    }
   }
 }

@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 import { seedWikiUx } from './wiki-ux-fixture.mjs';
+import { testWikiContentManagementBrowser } from './wiki-content-management-browser.mjs';
 
 const { PGlite } = await import(
   pathToFileURL(resolve(process.env.CEP_PGLITE_PATH ?? '.qa/db001/package/dist/index.js'))
@@ -38,6 +39,7 @@ const actors = ['editor', 'publisher', 'student', 'admin'].map((role) => ({
   app_metadata: {},
   user_metadata: {},
 }));
+const managed = process.argv.includes('--content-management');
 const params = {
   current_permissions: [],
   admin_dashboard_metrics: ['include_platform'],
@@ -45,6 +47,14 @@ const params = {
   wiki_get_revision: ['school_slug', 'revision'],
   wiki_save_draft: ['school_slug', 'target', 'expected_updated_at', 'fields', 'content'],
   wiki_publish_draft: ['school_slug', 'target', 'expected_updated_at', 'fields', 'content'],
+  wiki_manage_university: ['school_slug','target','expected_updated_at','operation'],
+  wiki_list_content: ['search','state','city','requested_page'],
+  wiki_content_visibility: ['school_slug'],
+  wiki_register_managed_media: ['target','width','height','usage_rights','attribution','source_url'],
+  wiki_attach_media: ['target','expected_updated_at','asset','kind','replace_row','source'],
+  wiki_claim_media_cleanup: ['failed_asset'],
+  wiki_complete_media_cleanup: ['asset'],
+  wiki_manage_major: ['major','expected_names','new_names'],
   wiki_add_reference: ['kind', 'reference_code', 'reference_names', 'parent'],
   wiki_review_revision: ['target', 'expected_updated_at', 'operation', 'note'],
   wiki_copy_draft: ['school_slug', 'source_revision'],
@@ -96,9 +106,17 @@ const providerServer = createServer(async (req, res) => {
       storageFiles.set(objectPath, Buffer.concat(chunks));
       return send(200, { Key: path, Id: randomUUID() });
     }
+    if (req.method === 'DELETE' && req.headers.apikey === 'sb_secret_qa') {
+      const { prefixes } = JSON.parse(Buffer.concat(chunks).toString());
+      for (const name of prefixes) {
+        await db.query("delete from storage.objects where bucket_id='wiki-media' and name=$1",[name]);
+        storageFiles.delete(name);
+      }
+      return send(200,[]);
+    }
     const allowed = await db.transaction(async (tx) => {
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [actor?.id ?? '']);
-      await tx.exec(actor ? 'set local role authenticated' : 'set local role anon');
+      await tx.exec(req.headers.apikey === 'sb_secret_qa' ? 'set local role service_role' : actor ? 'set local role authenticated' : 'set local role anon');
       return (await tx.query('select cep_wiki.can_read_media_path($1) as allowed', [objectPath])).rows[0]
         .allowed;
     });
@@ -135,7 +153,7 @@ const providerServer = createServer(async (req, res) => {
   try {
     const data = await db.transaction(async (tx) => {
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [actor?.id ?? '']);
-      await tx.exec(actor ? 'set local role authenticated' : 'set local role anon');
+      await tx.exec(req.headers.apikey === 'sb_secret_qa' ? 'set local role service_role' : actor ? 'set local role authenticated' : 'set local role anon');
       if (Object.hasOwn(params, resource)) {
         const names = params[resource];
         const input = names.map((name) =>
@@ -208,7 +226,7 @@ try {
     grant select,insert,update,delete on storage.objects to anon,authenticated,service_role;
   `);
   for (const file of readdirSync('supabase/migrations').sort())
-    await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'));
+    if (managed || file < '20261217100000') await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'));
   for (const actor of actors)
     await db.query('insert into auth.users(id,email,email_confirmed_at) values ($1,$2,$3)', [
       actor.id,
@@ -219,6 +237,7 @@ try {
     "insert into cep_core.user_roles(user_id,role_code) values ($1,'wiki_editor'),($1,'wiki_publisher'),($2,'wiki_publisher')",
     actors.slice(0, 2).map((a) => a.id)
   );
+  if (managed) await db.query("delete from cep_core.user_roles where user_id=$1 and role_code='wiki_publisher'",[actors[0].id]);
   await db.query("insert into cep_core.user_roles(user_id,role_code) values($1,'super_admin')", [
     actors[3].id,
   ]);
@@ -306,6 +325,10 @@ try {
     const selectLanguage = async (page, language) => page.locator('#wiki-language-' + language).click();
     const section = async (page, name) =>
       page.locator('.wiki-section-nav button').filter({ hasText: name }).first().click();
+    if (managed) {
+      await testWikiContentManagementBrowser({ editor, guest, publisher, navigate, login, actors, origin, city });
+      assert.deepEqual(errors, []);
+    } else {
     assert.equal((await guest.request.get(origin + detail, { maxRedirects: 0 })).status(), 307);
     await login(editor, actors[0], wiki);
     console.log('Browser: editor signed in and opened Wiki');
@@ -332,6 +355,8 @@ try {
     await button(editor, 'Save draft').click();
     await editor.waitForURL(origin + detail + '?saved=1');
     await visible(editor, 'Saved.');
+    if (process.argv.includes('--capture-baseline'))
+      await editor.screenshot({path:'.qa/wiki-managed-before-editor.png'});
     await editor.locator('.wiki-history summary').click();
     await editor.getByText('Content added', { exact: false }).first().waitFor();
     await editor.locator('.wiki-history summary').click();
@@ -582,7 +607,7 @@ try {
     await immediateSources.getByLabel('Verified on').fill('2026-12-15');
     await button(editor, 'Publish now').click();
     const immediatePath = wiki + 'qa-publish-now/';
-    await editor.waitForURL(origin + immediatePath);
+    await editor.waitForURL(url => url.origin === origin && url.pathname === immediatePath);
     await editor.getByRole('link', { name: /Revision 1 · Published/ }).waitFor();
     await navigate(guest, '/vi/schools/qa-publish-now/');
     await guest.getByRole('heading', { name: 'QA xuất bản một lần', exact: true }).waitFor();
@@ -667,6 +692,7 @@ try {
     console.log(
       'PASS Chrome with isolated PostgreSQL: roles, create/edit, translation JSON, private/public media, reject/revise/resubmit, approve/publish, public/home/search/filter, import/duplicate, saved/Portal isolation, compare, VI/EN/ZH-CN and 320/768/1280px'
     );
+    }
   }
 } catch (error) {
   for (const context of browser?.contexts() ?? [])

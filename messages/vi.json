@@ -761,5 +761,61 @@
     "rejectionNoteRequired": "Nhập lý do cần chỉnh sửa trước khi trả lại phiên bản.",
     "applyFilters": "Áp dụng bộ lọc",
     "publishNow": "Xuất bản ngay"
+  },
+  "wikiManage": {
+    "edit": "Chỉnh sửa",
+    "hide": "Ẩn khỏi Wiki",
+    "trash": "Xóa",
+    "restore": "Khôi phục",
+    "actions": "Thao tác",
+    "viewPublic": "Xem trên Wiki",
+    "publish": "Xuất bản",
+    "updateWebsite": "Lưu và cập nhật website",
+    "featured": "Trường nổi bật",
+    "websiteUpdated": "Đã cập nhật website.",
+    "localImages": "Tải ảnh từ thiết bị",
+    "saveForImages": "Lưu bản nháp và nguồn ảnh trước khi tải.",
+    "replaceImage": "Thay ảnh thư viện",
+    "addImage": "Thêm ảnh thư viện",
+    "confirmRights": "Tôi có quyền sử dụng các ảnh này.",
+    "uploading": "Đang tải ảnh…",
+    "dropReplace": "Thả hoặc chọn ảnh thay thế",
+    "dropImages": "Thả hoặc chọn tệp ảnh",
+    "uploadHint": "JPEG, PNG hoặc WebP, tối đa 8 MB mỗi ảnh. Ảnh được lưu vào bản nháp.",
+    "uploadDone": "Đã lưu {completed} ảnh.",
+    "uploadFailed": "Tải ảnh bị dừng. Đã lưu {completed} ảnh. Kiểm tra tệp và nguồn rồi thử lại.",
+    "uploadConflict": "Bản nháp đã thay đổi. Tải lại trước khi thử tiếp. Đã lưu {completed} ảnh.",
+    "oneImage": "Chỉ chọn một tệp cho logo, ảnh bìa hoặc ảnh thay thế.",
+    "externalImage": "Thêm ảnh bằng liên kết",
+    "manageMajors": "Quản lý tên ngành",
+    "saveMajor": "Lưu ngành",
+    "majorInUse": "Ngành này đang được một phiên bản trường sử dụng. Hãy giữ ngành cũ và thêm ngành mới nếu cần.",
+    "group": {
+      "overview": "Tổng quan và xếp hạng",
+      "programs": "Ngành học và tuyển sinh",
+      "finance": "Học bổng và chi phí",
+      "campus": "Chỗ ở và hồ sơ",
+      "images": "Hình ảnh",
+      "sources": "Nguồn xác minh"
+    },
+    "state": {
+      "draft": "Bản nháp",
+      "published": "Đã xuất bản",
+      "hidden": "Đã ẩn",
+      "trash": "Thùng rác"
+    },
+    "confirm": {
+      "hide": "Ẩn trường khỏi Wiki công khai? Bạn có thể xuất bản lại nội dung sau.",
+      "trash": "Chuyển trường vào thùng rác? Trường sẽ không còn hiện trên Wiki. Thay đổi chưa lưu sẽ mất.",
+      "restore": "Khôi phục trường? Bản đang công khai khi bị xóa sẽ hiện lại trên Wiki.",
+      "removeRow": "Xóa mục này khỏi bản nháp? Hãy lưu để áp dụng thay đổi.",
+      "deleteMajor": "Xóa ngành chưa được sử dụng này?"
+    },
+    "wiki": {
+      "trash": "Đã chuyển vào thùng rác",
+      "hide": "Đã ẩn khỏi Wiki",
+      "restore": "Đã khôi phục",
+      "reopen": "Đã mở lại bản chờ duyệt cũ"
+    }
   }
 }

@@ -2,9 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
 import { locales, localPath, type Locale } from '@/i18n/config';
 import { authorizedWiki } from './wiki-auth';
 import { staleTranslations } from './wiki-translations-model';
+import { sweepWikiMedia } from './wiki-media-cleanup';
 import {
   emptyDraft,
   suggestSlug,
@@ -12,6 +14,7 @@ import {
   wikiId,
   wikiSlug,
   type Draft,
+  type Labels,
   type Operation,
 } from './wiki-model';
 
@@ -56,29 +59,34 @@ export async function saveWikiDraft(
   slug: string,
   target: string | null,
   updated: string | null,
-  input: Draft
+  input: Draft,
+  managed = false
 ): Promise<WikiResult> {
-  return persistWikiDraft(locale, slug, target, updated, input, false);
+  return persistWikiDraft(locale, slug, target, updated, input, false, managed);
 }
 
 export async function publishWikiDraft(
-  locale: Locale, slug: string, target: string | null, updated: string | null, input: Draft | null
+  locale: Locale, slug: string, target: string | null, updated: string | null, input: Draft | null,
+  managed = false
 ): Promise<WikiResult> {
-  return persistWikiDraft(locale, slug, target, updated, input, true);
+  return persistWikiDraft(locale, slug, target, updated, input, true, managed);
 }
 
 async function persistWikiDraft(
-  locale: Locale, slug: string, target: string | null, updated: string | null, input: Draft | null, publish: boolean
+  locale: Locale, slug: string, target: string | null, updated: string | null, input: Draft | null,
+  publish: boolean, managed = false
 ): Promise<WikiResult> {
   const db = await authorizedWiki(locale, 'wiki.edit');
   if (!db) return { status: 'denied' };
+  if (managed && (await db.rpc('wiki_v1_capabilities')).data?.contentManagement !== true)
+    return { status: 'unavailable' };
   if (!wikiSlug.test(slug) || slug.length > 120 || (target && !wikiId.test(target)))
     return { status: 'invalid', field: 'slug' };
   let draft: Draft | null;
   try {
     if (!input && (!publish || !target)) return { status: 'invalid' };
     draft = input ? validateDraft(input) : null;
-    if (publish) {
+    if (publish && !managed) {
       let checked = draft;
       if (!checked) {
         const current = await db.rpc('wiki_get_revision', { school_slug: slug, revision: target });
@@ -112,21 +120,54 @@ async function persistWikiDraft(
     ...(draft ?? { fields: null, content: null }),
   });
   if (error) return publish && error.code === '23514' ? { status: 'prerequisite' } : result(error);
+  if (managed && target) after(sweepWikiMedia);
   if (publish) {
-    for (const language of locales) {
-      revalidatePath(localPath(language));
-      revalidatePath(localPath(language, '/schools'));
-      revalidatePath(localPath(language, '/schools/' + slug));
-      revalidatePath(localPath(language, '/admin/wiki'));
-      revalidatePath(localPath(language, '/admin/wiki/' + slug));
-      revalidatePath(localPath(language, '/account'));
-    }
+    refreshWiki(slug);
     return { status: 'saved', published: true, updatedAt: data.updated_at };
   }
   revalidatePath(localPath(locale, '/admin/wiki'));
   revalidatePath(localPath(locale, '/admin/wiki/' + slug));
   if (!target) redirect(localPath(locale, '/admin/wiki/' + slug) + '?saved=1');
   return { status: 'saved', updatedAt: data.updated_at };
+}
+
+function refreshWiki(slug: string) {
+  for (const language of locales) {
+    for (const path of ['', '/schools', '/schools/' + slug, '/admin/wiki', '/admin/wiki/' + slug, '/account'])
+      revalidatePath(localPath(language, path));
+  }
+}
+
+export async function manageWikiUniversity(locale: Locale, slug: string, target: string,
+  updated: string, operation: 'edit' | 'hide' | 'trash' | 'restore'): Promise<WikiResult> {
+  if (!wikiSlug.test(slug) || !wikiId.test(target) || !['edit','hide','trash','restore'].includes(operation))
+    return { status: 'invalid' };
+  const db = await authorizedWiki(locale, 'wiki.edit');
+  if (!db) return { status: 'denied' };
+  const { error } = await db.rpc('wiki_manage_university', {
+    school_slug: slug, target, expected_updated_at: updated, operation,
+  });
+  if (error) return error.code === '23514' ? { status: 'prerequisite' } : result(error);
+  refreshWiki(slug);
+  return { status: 'saved' };
+}
+
+export async function manageWikiMajor(locale: Locale, id: string, expected: Labels, form: FormData): Promise<WikiResult | {status:'referenced'}> {
+  if (!wikiId.test(id)) return { status: 'invalid' };
+  const db = await authorizedWiki(locale, 'wiki.edit');
+  if (!db) return { status: 'denied' };
+  const names = Object.fromEntries(locales.flatMap(language => {
+    const name = String(form.get(language) ?? '').trim();
+    return name ? [[language, name]] : [];
+  }));
+  const deleting = form.get('operation') === 'delete';
+  if (!deleting && (!Object.keys(names).length || Object.values(names).some(name => name.length > 500)))
+    return { status: 'invalid' };
+  const { error } = await db.rpc('wiki_manage_major', { major: id, expected_names: expected, new_names: deleting ? null : names });
+  if (error?.code === '23503') return { status: 'referenced' };
+  if (error) return result(error);
+  revalidatePath(localPath(locale, '/admin/wiki'));
+  return { status: 'saved' };
 }
 
 export async function suggestWikiSlug(locale: Locale, name: string): Promise<string | null> {

@@ -201,6 +201,7 @@ export type RecordDetail = {
   contributor: boolean;
 };
 export type ListItem = Version & {
+  cms_state?: 'draft' | 'published' | 'hidden' | 'trash';
   slug: string;
   published_revision_id: string | null;
   names: Labels;

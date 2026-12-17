@@ -1,5 +1,6 @@
 import 'server-only';
 import Link from 'next/link';
+import { Eye, Pencil, Plus } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { localPath, type Locale } from '@/i18n/config';
@@ -7,6 +8,7 @@ import { readUserContext } from '@/features/auth/session';
 import type { QueryParams } from './account-data';
 import { WikiEditor } from './wiki-editor';
 import { WikiImport } from './wiki-import';
+import { WikiLifecycleActions } from './wiki-lifecycle-actions';
 import { WikiRevisionComparison } from './wiki-content-preview';
 import {
   emptyDraft,
@@ -36,10 +38,11 @@ export async function WikiManagement({
   slug?: string;
   permissions: readonly string[];
 }) {
-  const [session, t, ux] = await Promise.all([
+  const [session, t, ux, cms] = await Promise.all([
     readUserContext(),
     getTranslations({ locale, namespace: 'wikiCms' }),
     getTranslations({ locale, namespace: 'wikiUx' }),
+    getTranslations({ locale, namespace: 'wikiManage' }),
   ]);
   if (!session)
     return (
@@ -50,6 +53,9 @@ export async function WikiManagement({
   const { client } = session;
   const path = localPath(locale, '/admin/wiki');
   const edit = permissions.includes('wiki.edit');
+  const { data: capabilities } = await client.rpc('wiki_v1_capabilities');
+  const managed = capabilities?.contentManagement === true;
+  const filters = managed ? ['draft', 'published', 'hidden', 'trash'] as const : statuses;
   const create = !slug && value(query, 'create') === '1';
   const errorPanel = (code?: string) => (
     <p className="admin-panel" role="alert">
@@ -75,28 +81,34 @@ export async function WikiManagement({
     if (create && !edit) notFound();
     const selected = value(query, 'revision');
     if (selected && !wikiId.test(selected)) notFound();
-    const [response, city, province, major, capabilities] = await Promise.all([
+    const [response, city, province, major, visibility] = await Promise.all([
       slug ? client.rpc('wiki_get_revision', { school_slug: slug, revision: selected ?? null }) : null,
       readReferences('city'),
       readReferences('province'),
       readReferences('major'),
-      client.rpc('wiki_v1_capabilities'),
+      slug && managed ? client.rpc('wiki_content_visibility', { school_slug: slug }) : null,
     ]);
-    const error = response?.error || city.error || province.error || major.error;
+    const error = response?.error || visibility?.error || city.error || province.error || major.error;
     if (error) return errorPanel(error.code);
     if (slug && !response?.data) notFound();
     const references = { city: city.rows, province: province.rows, major: major.rows };
     const record: RecordDetail | undefined = response?.data ?? undefined;
-    const canDecide = permissions.includes('wiki.publish') &&
-      !!record && (!record.contributor || capabilities.data?.selfReview === true);
+    const canDecide = (!managed || !edit) && visibility?.data !== 'trash' && permissions.includes('wiki.publish') &&
+      !!record && (!record.contributor || capabilities?.selfReview === true);
     if (record) record.content = { ...emptyDraft().content, ...record.content };
     if (record) record.revision.translation_state = JSON.stringify(record.revision.translation_state ?? {});
     const revision = record?.versions.find((version) => version.id === record.revision.id);
     const state = revision && versionStatus(revision);
+    const latest = !!record && revision?.id === record.versions[0]?.id;
+    const trashed = visibility?.data === 'trash';
+    const currentState = trashed ? 'trash' : state === 'draft' || state === 'pending_review' || state === 'approved'
+      ? 'draft' : state === 'published' ? 'published' : 'hidden';
+    const statusLabel = managed && latest ? cms(`state.${currentState}`) : undefined;
     const operations: (Operation | 'copy')[] = [];
-    if (edit && state === 'draft') operations.push('submit');
+    if (!managed && edit && state === 'draft') operations.push('submit');
     if (
       record &&
+      !managed &&
       edit &&
       revision?.id === record.versions[0].id &&
       !record.versions.some((version) => ['draft', 'pending_review'].includes(version.status))
@@ -146,6 +158,14 @@ export async function WikiManagement({
           )}
         </div>
         <h1 className="wiki-page-title">{create ? t('create') : label(names, locale) || slug}</h1>
+        {record?.published && value(query, 'published') === '1' && <p className="data-callout" role="status">{cms('websiteUpdated')}</p>}
+        {managed && edit && latest && record && slug && (
+          <WikiLifecycleActions key={record.revision.updated_at} locale={locale} slug={slug} id={record.revision.id}
+            updated={record.revision.updated_at} actions={trashed ? ['restore'] : [
+              ...(state !== 'draft' ? ['edit'] as const : []),
+              ...(record.published ? ['hide'] as const : []), 'trash',
+            ]} />
+        )}
         {record && state && (
           <section className="wiki-version-strip">
             <details>
@@ -185,12 +205,12 @@ export async function WikiManagement({
               }
               aria-current="page"
             >
-              {t('version', { version: record.revision.version_no })} · {t('status.' + state)}
+              {t('version', { version: record.revision.version_no })} · {statusLabel ?? t('status.' + state)}
             </Link>
-            {record.published === record.revision.id && (
+            {record.published && (record.published === record.revision.id || (managed && latest)) && (
               <span className="admin-account-badge">{t('live')}</span>
             )}
-            {record.contributor &&
+            {!managed && record.contributor &&
               !canDecide && permissions.includes('wiki.publish') &&
               revision?.status === 'pending_review' && <p className="muted">{t('separation')}</p>}
           </section>
@@ -207,8 +227,10 @@ export async function WikiManagement({
           existingSlug={slug}
           record={record}
           references={references}
-          editable={edit && (create || state === 'draft')}
-          immediatePublish={edit && capabilities.data?.immediatePublish === true && (create || state === 'draft' || state === 'pending_review' || state === 'approved')}
+          managed={managed}
+          editable={edit && !trashed && (create || (state === 'draft' && (!managed || latest)))}
+          immediatePublish={edit && !trashed && capabilities?.immediatePublish === true &&
+            (create || ((!managed || latest) && (state === 'draft' || state === 'pending_review' || state === 'approved')))}
           operations={operations}
           created={value(query, 'saved') === '1'}
           translationAvailable={!!process.env.CEP_WIKI_TRANSLATE_URL}
@@ -253,7 +275,7 @@ export async function WikiManagement({
                     <small title={event.actor_id ?? undefined}>
                       {event.actor_id === session.user.id ? ux('you') : ux('otherStaff')}
                     </small>
-                    {event.note && <small>{event.note}</small>}
+                    {event.note && <small>{cms.has(event.note) ? cms(event.note) : event.note}</small>}
                   </div>
                   <time dateTime={event.created_at}>{formatDate.format(new Date(event.created_at))}</time>
                 </li>
@@ -268,12 +290,12 @@ export async function WikiManagement({
   const search = value(query, 'q')?.trim().slice(0, 150) ?? '';
   const rawStatus = value(query, 'status');
   const status =
-    statuses.find((item) => item === rawStatus) ?? (rawStatus === undefined && !edit ? 'pending_review' : '');
+    filters.find((item) => item === rawStatus) ?? (rawStatus === undefined && !edit && !managed ? 'pending_review' : '');
   const rawCity = value(query, 'city');
   const city = rawCity && wikiId.test(rawCity) ? rawCity : '';
   const requested = Number(value(query, 'page'));
   const [response, cities] = await Promise.all([
-    client.rpc('wiki_list_universities', {
+    client.rpc(managed ? 'wiki_list_content' : 'wiki_list_universities', {
       search,
       state: status || null,
       city: city || null,
@@ -295,18 +317,18 @@ export async function WikiManagement({
           <h2>{t('universities')}</h2>
           {edit && (
             <Link className="button button-primary" href={path + '?create=1'}>
-              {t('create')}
+              <Plus size={18} aria-hidden="true" />{t('create')}
             </Link>
           )}
         </div>
         <nav className="wiki-queue-tabs" aria-label={t('state')}>
-          {['', 'draft', 'pending_review', 'approved', 'published'].map((state) => (
+          {(managed ? ['', ...filters] : ['', 'draft', 'pending_review', 'approved', 'published']).map((state) => (
             <Link
               key={state}
               aria-current={state === status ? 'page' : undefined}
               href={path + '?' + new URLSearchParams({ q: search, city, status: state }).toString()}
             >
-              {state ? t('status.' + state) : ux('allUniversities')}
+              {state ? managed ? cms(`state.${state}`) : t('status.' + state) : ux('allUniversities')}
             </Link>
           ))}
         </nav>
@@ -319,9 +341,9 @@ export async function WikiManagement({
             {t('state')}
             <select name="status" defaultValue={status}>
               <option value="">{t('all')}</option>
-              {statuses.map((state) => (
+              {filters.map((state) => (
                 <option value={state} key={state}>
-                  {t(`status.${state}`)}
+                  {managed ? cms(`state.${state}`) : t(`status.${state}`)}
                 </option>
               ))}
             </select>
@@ -351,6 +373,7 @@ export async function WikiManagement({
                       {t(key)}
                     </th>
                   ))}
+                  {managed && <th scope="col">{cms('actions')}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -368,12 +391,25 @@ export async function WikiManagement({
                       </td>
                       <td>{label(city?.names, locale) || '—'}</td>
                       <td>
-                        <span className="admin-account-badge" data-positive={state === 'published'}>
-                          {t(`status.${state}`)}
+                        <span className="admin-account-badge" data-positive={(item.cms_state ?? state) === 'published'}>
+                          {item.cms_state ? cms(`state.${item.cms_state}`) : t(`status.${state}`)}
                         </span>
-                        {item.published_revision_id && state !== 'published' && <div>{t('live')}</div>}
+                        {!managed && item.published_revision_id && state !== 'published' && <div>{t('live')}</div>}
+                        {managed && item.cms_state === 'published' && item.status === 'draft' && <div><small>{cms('state.draft')}</small></div>}
                       </td>
                       <td>{item.version_no}</td>
+                      {managed && <td><div className="wiki-row-actions">
+                        {item.cms_state !== 'trash' && edit && item.status === 'draft' && (
+                          <Link className="button button-outline wiki-icon-action" href={path + item.slug + '/'} aria-label={cms('edit')} title={cms('edit')}><Pencil size={17} aria-hidden="true" /></Link>
+                        )}
+                        {item.cms_state === 'published' && <Link className="button button-outline wiki-icon-action" prefetch={false}
+                          href={localPath(locale, '/schools/' + item.slug)} aria-label={cms('viewPublic')} title={cms('viewPublic')}><Eye size={17} aria-hidden="true" /></Link>}
+                        {edit && <WikiLifecycleActions key={item.updated_at} locale={locale} slug={item.slug} id={item.id} updated={item.updated_at} compact
+                          actions={item.cms_state === 'trash' ? ['restore'] : [
+                            ...(item.status !== 'draft' ? ['edit'] as const : []),
+                            ...(item.cms_state === 'published' ? ['hide'] as const : []), 'trash',
+                          ]} />}
+                      </div></td>}
                     </tr>
                   );
                 })}
@@ -387,7 +423,7 @@ export async function WikiManagement({
           {page < lastPage && <Link href={pageHref(page + 1)}>{t('next')}</Link>}
         </nav>
       </section>
-      {edit && <WikiImport locale={locale} />}
+      {edit && status !== 'trash' && <WikiImport locale={locale} />}
     </>
   );
 }

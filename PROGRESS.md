@@ -1,5 +1,14 @@
 # Tiến độ CEP V0.1
 
+## University Wiki — Quản lý nội dung đơn giản · 17/12/2026
+
+- Wiki Editor quản lý trực tiếp trường và các nhóm nội dung. Luồng chính có Bản nháp, Đã xuất bản, Đã ẩn và Thùng rác. Tạo/sửa, xuất bản/cập nhật, ẩn, xóa mềm và khôi phục qua RPC thật. Khôi phục trường từng công khai đưa lại đúng phiên bản công khai trước khi xóa, sau kiểm tra nội dung bắt buộc.
+- CMS có sáu mục, bộ lọc/trang tìm kiếm, thao tác có nhãn, xác nhận xóa, tự tạo slug và nút nổi bật. Bỏ công cụ dịch khỏi workspace mới, giữ tab VI/EN/ZH-CN và dữ liệu dịch. Giữ Project 211/985, Double First-Class, xếp hạng, Excel/CSV và nhật ký phiên bản. Tên ngành dùng chung được CRUD khi chưa có phiên bản tham chiếu.
+- Upload tệp trực tiếp vào draft đã lưu, gồm logo/bìa/thư viện nhiều ảnh, thả tệp, xem trước, thay và sắp xếp. Storage và hàng ảnh được xác nhận trước khi báo đã lưu. Dọn upload mới không còn tham chiếu bằng Storage API, giữ mọi ảnh còn tham chiếu qua lịch sử. URL ngoài là lựa chọn bổ sung.
+- Hồi quy PostgreSQL Development/Production cô lập PASS CRUD, bất đồng phiên bản, dữ liệu công khai giữ nguyên khi migrate, quyền theo tài khoản, image registry/cleanup và journal. Gói atomic PASS ledger 13 → 14, rollback khi ledger lỗi và giữ nguyên dữ liệu/RLS/ACL hiện có. Smoke PostgreSQL 17 PASS backup mã hóa, SHA-256, isolated restore và source comparison gồm Storage. Không dùng kết quả cục bộ thay xác nhận remote.
+- Lint, typecheck, production build, 12/12 unit tests và Chrome PASS. Chrome với Editor thường kiểm tra tạo/lưu/reload/xuất bản, cập nhật public, ảnh tải/thay/xóa, thêm/sửa/xóa chỗ ở, ẩn, thùng rác, khôi phục và quyền Publisher-only. Luồng tương thích cũng PASS. Kiểm tra credentials trong mã/build PASS. [Ảnh Chrome trước/sau và cách nghiệm thu](WIKI_CONTENT_DEPLOY.md).
+- Migration `20261217100000_wiki_content_management.sql` đã chuẩn bị, chưa chạy từ xa. Gói SHA-256 `d8f41f329dc6ddda45b24447094bb3b3194f14dfa538cd86662241304f0e54bf`. Lead cần duyệt riêng Development, sau đó runner kiểm tra và tạo recovery point mới trước khi ghi. Không thay Learning, quyền tài khoản dùng chung hoặc `main`.
+
 ## Wiki — Xuất bản ngay, không chờ duyệt · 15/12/2026
 
 - Lead yêu cầu bỏ bước duyệt bài: Wiki Editor nhập thông tin và bấm **Xuất bản ngay** để lưu và hiển thị công khai ngay trong một transaction; không cần Publisher hoặc approval event. Vẫn có lưu nháp và luồng review cũ tùy chọn. Đây là chính sách mới nhất, thay yêu cầu chỉ Publisher tự duyệt bên dưới.

@@ -187,6 +187,18 @@
 .wiki-save-state strong { color: var(--secondary); display: block; }
 .wiki-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-inline-start: auto; }
 .wiki-editor-toolbar .button { min-height: 40px; padding: 8px 12px; font-size: .85rem; }
+.wiki-row-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.wiki-row-actions .admin-quick-actions { gap: 6px; }
+.wiki-icon-action { min-width: 40px; min-height: 40px; padding: 6px 9px; }
+.wiki-media-library { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--border); border-radius: 8px; margin-block: 10px 16px; }
+.wiki-editor .wiki-dropzone { display: flex; width: 100%; justify-content: center; min-height: 54px; border-style: dashed; margin-top: 6px; }
+.wiki-image-preview { max-width: 100%; height: auto; max-height: 180px; object-fit: contain; object-position: left; margin-block: 7px; }
+.wiki-mobile-sections { display: none; }
+@media (max-width: 720px) {
+  .wiki-managed-workspace .wiki-section-nav { display: none; }
+  .wiki-mobile-sections { display: grid; gap: 5px; font-size: .85rem; }
+  .wiki-mobile-sections select { min-height: 44px; border: 1px solid var(--border); border-radius: 7px; padding: 8px; background: var(--surface); color: inherit; }
+}
 .wiki-workflow { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
 .wiki-workflow > label { display: grid; gap: 4px; font-size: .75rem; color: var(--muted); }
 .wiki-workflow textarea { max-width: 100%; width: 240px; min-height: 46px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface); color: var(--ink); }

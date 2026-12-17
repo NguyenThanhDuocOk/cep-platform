@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { prepareWikiPublishDeployment } from '../../scripts/prepare-wiki-publish-deployment.mjs';
+import { prepareWikiContentDeployment } from '../../scripts/prepare-wiki-content-deployment.mjs';
 const { PGlite } = await import(
   pathToFileURL(resolve(process.env.CEP_PGLITE_PATH ?? '.qa/db001/package/dist/index.js'))
 );
@@ -74,9 +75,23 @@ try {
   await assert.rejects(() => db.exec(sql), /Unexpected Wiki V1 migration ledger/);
   await db.exec('rollback');
   assert.equal(await scalar('select count(*)::int from auth.users'),1);
+  const contentSql = prepareWikiContentDeployment();
+  await db.exec(`create function public.qa_content_ledger_failure() returns trigger language plpgsql as $$begin
+    if new.version='20261217100000' then raise exception 'Injected content ledger failure';end if;return new;end;$$;
+    create trigger qa_content_ledger_failure before insert on supabase_migrations.schema_migrations
+      for each row execute function public.qa_content_ledger_failure();`);
+  await assert.rejects(() => db.exec(contentSql), /Injected content ledger failure/);
+  await db.exec('rollback');
+  assert.equal(await scalar("select to_regprocedure('public.wiki_manage_university(text,uuid,timestamptz,text)') is null"),true);
+  await db.exec('drop trigger qa_content_ledger_failure on supabase_migrations.schema_migrations;drop function public.qa_content_ledger_failure()');
+  await db.exec(contentSql);
+  await db.exec('begin read only;'+read('supabase/deployment/wikicontent-postflight.sql')+'commit;');
+  await assert.rejects(() => db.exec(contentSql), /Unexpected Wiki V1 migration ledger/);
+  await db.exec('rollback');
+  console.log('PASS Wiki content package: atomic rollback on ledger failure, successful ledger of 14, data and ACL/RLS invariants, postflight, rerun blocked');
   await db.exec(read('supabase/rollback/wiki_immediate_publish.sql'));
   await db.exec(read('supabase/rollback/wiki_self_review.sql'));
   assert.equal(await scalar("select to_regprocedure('public.wiki_publish_draft(text,uuid,timestamptz,jsonb,jsonb)') is null"),true);
-  assert.equal(await scalar('select count(*)::int from supabase_migrations.schema_migrations'),13);
-  console.log('PASS Wiki Publish deployment: baseline/function compatibility, repeat blocked, atomic ledger rollback, Auth/data/grant/RLS drift rollback, 13 ledger entries, postflight and non-destructive disable');
+  assert.equal(await scalar('select count(*)::int from supabase_migrations.schema_migrations'),14);
+  console.log('PASS Wiki Publish deployment: baseline compatibility, ledger rollback, Auth/data/grant/RLS drift rollback, postflight and non-destructive disable');
 } finally { await db.close(); }

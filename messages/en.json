@@ -761,5 +761,61 @@
     "rejectionNoteRequired": "Enter the requested changes before returning this revision.",
     "applyFilters": "Apply filters",
     "publishNow": "Publish now"
+  },
+  "wikiManage": {
+    "edit": "Edit",
+    "hide": "Unpublish",
+    "trash": "Delete",
+    "restore": "Restore",
+    "actions": "Actions",
+    "viewPublic": "View on Wiki",
+    "publish": "Publish",
+    "updateWebsite": "Save and update website",
+    "featured": "Featured university",
+    "websiteUpdated": "The website has been updated.",
+    "localImages": "Upload images from this device",
+    "saveForImages": "Save the draft and its sources before uploading.",
+    "replaceImage": "Replace gallery image",
+    "addImage": "Add a gallery image",
+    "confirmRights": "I have permission to use these images.",
+    "uploading": "Uploading…",
+    "dropReplace": "Drop or choose a replacement image",
+    "dropImages": "Drop or choose image files",
+    "uploadHint": "JPEG, PNG or WebP, up to 8 MB each. Changes are saved to the draft.",
+    "uploadDone": "Images saved: {completed}.",
+    "uploadFailed": "Upload stopped. Images already saved: {completed}. Try again after checking the file and source.",
+    "uploadConflict": "The draft changed. Reload it before uploading again. Images saved: {completed}.",
+    "oneImage": "Choose one file for a logo, cover or replacement.",
+    "externalImage": "Add image by URL",
+    "manageMajors": "Manage major names",
+    "saveMajor": "Save major",
+    "majorInUse": "A university version uses this major. Keep it and add a new major for future use.",
+    "group": {
+      "overview": "Overview & rankings",
+      "programs": "Programs & admissions",
+      "finance": "Scholarships & costs",
+      "campus": "Housing & documents",
+      "images": "Images",
+      "sources": "Sources"
+    },
+    "state": {
+      "draft": "Draft",
+      "published": "Published",
+      "hidden": "Hidden",
+      "trash": "Trash"
+    },
+    "confirm": {
+      "hide": "Remove this university from the public Wiki? Its content can be published again later.",
+      "trash": "Move this university to Trash? It will disappear from the public Wiki. Unsaved edits will be lost.",
+      "restore": "Restore this university? A version that was public when deleted will be public again.",
+      "removeRow": "Remove this entry from the draft? Save your changes to apply it.",
+      "deleteMajor": "Delete this unused major?"
+    },
+    "wiki": {
+      "trash": "Moved to Trash",
+      "hide": "Unpublished",
+      "restore": "Restored",
+      "reopen": "Moved out of legacy review"
+    }
   }
 }

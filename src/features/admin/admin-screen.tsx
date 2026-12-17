@@ -46,7 +46,7 @@ export async function AdminScreen({ locale, page, accountCode, wikiSchool, query
   const dashboard = page === 'dashboard';
   const wiki = page === 'wiki';
   const showPlatform = dashboard && access.permissions.includes('core.roles.manage');
-  const showWiki = (dashboard || (wiki && !wikiSchool && query.create !== '1')) && (showPlatform || allowed('wiki'));
+  const showWiki = dashboard && (showPlatform || allowed('wiki'));
   const metrics = showWiki ? getAdminDashboardData(showPlatform).catch((): DashboardData => ({
     platform: { status: 'failed' }, wiki: { status: 'failed' },
   })) : null;

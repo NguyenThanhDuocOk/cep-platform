@@ -15,9 +15,13 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { locales, type Locale } from '@/i18n/config';
 import { localPath } from '@/i18n/config';
+import { Plus, Trash2 } from 'lucide-react';
+import Image from 'next/image';
 import { WikiContentPreview } from './wiki-content-preview';
 import { WikiTranslations } from './wiki-translations';
 import { WikiMediaUpload } from './wiki-media-upload';
+import { WikiMediaLibrary } from './wiki-media-library';
+import { WikiMajorManagement } from './wiki-major-management';
 import {
   addWikiReference,
   saveWikiDraft,
@@ -46,6 +50,15 @@ import {
 } from './wiki-model';
 
 const languages = { vi: 'Tiếng Việt', en: 'English', 'zh-cn': '简体中文' };
+const contentGroups = {
+  overview: ['university_rankings', 'references'],
+  programs: ['programs', 'admission_cycles', 'admission_requirements'],
+  finance: ['scholarships', 'cost_items'],
+  campus: ['housing_options', 'required_documents'],
+  images: ['university_media'],
+  sources: ['content_sources'],
+} as const;
+type ContentGroup = keyof typeof contentGroups;
 type Field = (typeof sections)[number]['fields'][number];
 
 function Feedback({ result }: { result: WikiResult | null }) {
@@ -295,6 +308,7 @@ export function WikiEditor({
   translationAvailable = false,
   comparison,
   immediatePublish = false,
+  managed = false,
 }: {
   locale: Locale;
   existingSlug?: string;
@@ -306,14 +320,22 @@ export function WikiEditor({
   translationAvailable?: boolean;
   comparison?: ReactNode;
   immediatePublish?: boolean;
+  managed?: boolean;
 }) {
   const t = useTranslations('wikiCms');
   const router = useRouter();
   const ux = useTranslations('wikiUx');
+  const cms = useTranslations('wikiManage');
   const v1 = useTranslations('wikiV1');
   const [language, setLanguage] = useState<Locale>(locale);
   const [active, setActive] = useState<string>(comparison ? 'comparison' : 'overview');
+  const [activeGroup, setActiveGroup] = useState<ContentGroup>('overview');
+  function selectGroup(group: ContentGroup) {
+    setActiveGroup(group);
+    setActive(group === 'overview' ? 'overview' : contentGroups[group][0]);
+  }
   const [autosave, setAutosave] = useState(false);
+  const [mediaBusy, setMediaBusy] = useState(false);
   const [savedTime, setSavedTime] = useState<string | null>(null);
   const [saveMode, setSaveMode] = useState<'manual' | 'auto' | null>(null);
   const edits = useRef(0);
@@ -350,12 +372,12 @@ export function WikiEditor({
         const response = await publishWikiDraft(
           locale, slug.trim(), target,
           editable ? expected : record?.revision.updated_at ?? null,
-          editable ? draft : null
+          editable ? draft : null, managed
         );
         setResult(response);
         if (response.published) {
           setDirty(false);
-          router.replace(localPath(locale, '/admin/wiki/' + slug.trim()));
+          router.replace(localPath(locale, '/admin/wiki/' + slug.trim()) + '?published=1');
           router.refresh();
         }
       } catch {
@@ -388,6 +410,7 @@ export function WikiEditor({
   }, [dirty, t]);
 
   function change(update: (previous: Draft) => Draft) {
+    if (mediaBusy) return;
     edits.current++;
     setDirty(true);
     setDraft(update);
@@ -430,7 +453,7 @@ export function WikiEditor({
       const generation = edits.current;
       startTransition(async () => {
         try {
-          const response = await saveWikiDraft(locale, slug.trim(), target, expected, draft);
+          const response = await saveWikiDraft(locale, slug.trim(), target, expected, draft, managed);
           setResult(response);
           if (response.status === 'saved') {
             setExpected(response.updatedAt ?? null);
@@ -445,6 +468,11 @@ export function WikiEditor({
               (section) => sectionMissing(section, draft.content[section.key]) > 0
             );
             setActive(incomplete?.key ?? 'overview');
+            if (incomplete && managed) {
+              const group = (Object.keys(contentGroups) as ContentGroup[]).find(key =>
+                (contentGroups[key] as readonly string[]).includes(incomplete.key));
+              setActiveGroup(group ?? 'overview');
+            }
           }
         } catch {
           setResult({ status: 'failed' });
@@ -455,7 +483,7 @@ export function WikiEditor({
         }
       });
     },
-    [draft, expected, locale, target, slug]
+    [draft, expected, locale, target, slug, managed]
   );
   useEffect(() => {
     if (!autosave || !dirty || !editable || !record || saving.current) return;
@@ -479,6 +507,7 @@ export function WikiEditor({
     }));
   }
   function clearRow(key: SectionKey, id: string) {
+    if (managed && !window.confirm(cms('confirm.removeRow'))) return;
     // Detach optional links. Required relationships must be removed or reassigned explicitly.
     if (
       key === 'admission_cycles' &&
@@ -519,12 +548,12 @@ export function WikiEditor({
         </div>
         <div className="wiki-toolbar-actions">
           {immediatePublish && (
-            <button type="button" className="button button-primary" disabled={pending} onClick={publishNow}>
-              {ux('publishNow')}
+            <button type="button" className="button button-primary" disabled={pending || mediaBusy} onClick={publishNow}>
+              {managed ? cms(record?.published ? 'updateWebsite' : 'publish') : ux('publishNow')}
             </button>
           )}
           {editable && (
-            <button type="submit" form="wiki-draft-form" className={immediatePublish ? 'button button-outline' : 'button button-primary'} disabled={pending}>
+            <button type="submit" form="wiki-draft-form" className={immediatePublish ? 'button button-outline' : 'button button-primary'} disabled={pending || mediaBusy}>
               {pending ? t('saving') : t('saveDraft')}
             </button>
           )}
@@ -561,15 +590,25 @@ export function WikiEditor({
           {ux('autosaveIncomplete')}
         </p>
       )}
-      <div className="wiki-workspace">
+      <div className={`wiki-workspace${managed ? ' wiki-managed-workspace' : ''}`}>
+        {managed && <label className="wiki-mobile-sections">{t('contentSections')}
+          <select value={activeGroup} onChange={event => selectGroup(event.target.value as ContentGroup)}>
+            {(Object.keys(contentGroups) as ContentGroup[]).map(group => <option key={group} value={group}>{cms(`group.${group}`)}</option>)}
+          </select>
+        </label>}
         <nav className="wiki-section-nav" aria-label={t('contentSections')}>
-          <p className="wiki-editor-progress muted">
+          {!managed && <p className="wiki-editor-progress muted">
             {ux('sectionProgress', {
               filled: sections.filter((section) => draft.content[section.key].length > 0).length,
               total: sections.length,
             })}
-          </p>
-          {[
+          </p>}
+          {managed ? (Object.keys(contentGroups) as ContentGroup[]).map(group => (
+            <button type="button" key={group} aria-current={group === activeGroup ? 'page' : undefined}
+              onClick={() => selectGroup(group)}>
+              {cms(`group.${group}`)}
+            </button>
+          )) : [
             ...(comparison ? ['comparison'] : []),
             'overview',
             ...sections.map((section) => section.key),
@@ -655,7 +694,7 @@ export function WikiEditor({
           </div>
           <div role="tabpanel" id="wiki-language-content" aria-labelledby={'wiki-language-' + language}>
             {comparison && <div hidden={active !== 'comparison'}>{comparison}</div>}
-            <div hidden={active !== 'translations'}>
+            {!managed && <div hidden={active !== 'translations'}>
               <WikiTranslations
                 locale={locale}
                 draft={draft}
@@ -663,9 +702,9 @@ export function WikiEditor({
                 change={(next) => change(() => next)}
                 available={translationAvailable}
               />
-            </div>
+            </div>}
             {editable && (
-              <details className="admin-panel wiki-section" open hidden={active !== 'references'}>
+              <details className="admin-panel wiki-section" open={!managed} hidden={managed ? activeGroup !== 'overview' : active !== 'references'}>
                 <summary>{t('references')}</summary>
                 <p className="muted">{t('referenceHint')}</p>
                 <div className="wiki-grid">
@@ -675,6 +714,7 @@ export function WikiEditor({
                 </div>
               </details>
             )}
+            {managed && editable && activeGroup === 'programs' && <WikiMajorManagement locale={locale} majors={references.major} />}
             <form
               id="wiki-draft-form"
               className="admin-account-form wiki-editor"
@@ -690,7 +730,7 @@ export function WikiEditor({
                     })}
                   </p>
                   <div className="wiki-grid">
-                    <label>
+                    <label hidden={managed && result?.field !== 'slug' && result?.status !== 'duplicate'}>
                       {t('field.slug')} *
                       <input
                         value={slug}
@@ -729,7 +769,13 @@ export function WikiEditor({
                         </button>
                       )}
                     </label>
-                    {overviewFields.map((field) => (
+                    {managed && <label className="wiki-checks">
+                      <input type="checkbox" checked={draft.fields.featured_rank != null}
+                        onChange={event => change(previous => ({...previous, fields: {...previous.fields,
+                          featured_rank: event.target.checked ? previous.fields.featured_rank ?? 1 : null,
+                        }}))} />{cms('featured')}
+                    </label>}
+                    {overviewFields.filter(field => !managed || !['display_order','featured_rank'].includes(field.key)).map((field) => (
                       <FieldControl
                         key={field.key}
                         field={field}
@@ -787,7 +833,7 @@ export function WikiEditor({
                     key={section.key}
                     id={'wiki-' + section.key}
                     open={active === section.key}
-                    hidden={active !== section.key}
+                    hidden={managed ? !(contentGroups[activeGroup] as readonly string[]).includes(section.key) : active !== section.key}
                   >
                     <summary>
                       {t(`section.${section.key}`)} ({draft.content[section.key].length})
@@ -799,21 +845,44 @@ export function WikiEditor({
                         })}
                       </p>
                     )}
-                    {section.key === 'university_media' && editable && (
+                    {section.key === 'university_media' && editable && !managed && (
                       <p className="muted">{t('imageHint')}</p>
+                    )}
+                    {section.key === 'university_media' && managed && editable && (
+                      <WikiMediaLibrary locale={locale} revision={target} expected={expected} dirty={dirty}
+                        blocked={pending} images={draft.content.university_media} sources={draft.content.content_sources}
+                        begin={() => {
+                          if (saving.current) return false;
+                          saving.current = true;
+                          setMediaBusy(true);
+                          return true;
+                        }}
+                        end={() => { saving.current = false; setMediaBusy(false); router.refresh(); }}
+                        attached={(row, updatedAt) => {
+                          setExpected(updatedAt);
+                          setDraft(previous => {
+                            const images = previous.content.university_media;
+                            return {...previous,content:{...previous.content,university_media:
+                              images.some(item => item.id === row.id) ? images.map(item => item.id === row.id ? row : item) : [...images,row],
+                            }};
+                          });
+                        }} />
                     )}
                     {[...draft.content[section.key]]
                       .sort((a, b) =>
                         section.key === 'university_media' ? Number(a.position) - Number(b.position) : 0
                       )
                       .map((row, index) => (
-                        <fieldset className="wiki-row" key={row.id}>
+                        <fieldset className="wiki-row" key={row.id} disabled={mediaBusy}>
                           <legend>
                             {section.key === 'university_media'
                               ? t('section.university_media') + ' ' + (index + 1)
                               : label(row[section.title], language).slice(0, 100) ||
                                 t('untitled', { index: index + 1 })}
                           </legend>
+                          {managed && section.key === 'university_media' && typeof row.asset_url === 'string' && row.asset_url && (
+                            <Image unoptimized className="wiki-image-preview" src={row.asset_url} alt={label(row.alt_text, language)} width={320} height={180} />
+                          )}
                           <div className="wiki-grid">
                             {section.fields
                               .filter(
@@ -840,7 +909,7 @@ export function WikiEditor({
                               ))}
                           </div>
                           {section.key === 'university_media' && (
-                            <details className="wiki-media-advanced">
+                            <details className="wiki-media-advanced" open={managed && !row.asset_url ? true : undefined}>
                               <summary>{ux('advanced')}</summary>
                               <div className="wiki-grid">
                                 {section.fields
@@ -858,7 +927,9 @@ export function WikiEditor({
                                         setRows(
                                           section.key,
                                           draft.content[section.key].map((item) =>
-                                            item.id === row.id ? { ...item, [field.key]: value } : item
+                                          item.id === row.id ? { ...item, [field.key]: value,
+                                            ...(managed && field.key === 'asset_url' ? {asset_id:null} : {}),
+                                          } : item
                                           )
                                         )
                                       }
@@ -867,7 +938,7 @@ export function WikiEditor({
                               </div>
                             </details>
                           )}
-                          {section.key === 'university_media' && editable && (
+                          {section.key === 'university_media' && editable && !managed && (
                             <WikiMediaUpload
                               locale={locale}
                               revision={record?.revision.id}
@@ -930,7 +1001,7 @@ export function WikiEditor({
                               className="button button-outline"
                               onClick={() => clearRow(section.key, row.id)}
                             >
-                              {t('remove')}
+                              {managed && <Trash2 size={16} aria-hidden="true" />}{t('remove')}
                             </button>
                           )}
                         </fieldset>
@@ -965,7 +1036,7 @@ export function WikiEditor({
                           ]);
                         }}
                       >
-                        {t('add')}
+                        {managed && <Plus size={16} aria-hidden="true" />}{managed && section.key === 'university_media' ? cms('externalImage') : t('add')}
                       </button>
                     )}
                   </details>
