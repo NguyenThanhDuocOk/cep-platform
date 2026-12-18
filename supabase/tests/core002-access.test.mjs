@@ -112,3 +112,28 @@ test('Trusted Preview marker denies CEP session; user metadata cannot select acc
   assert.equal(session.isCepUser({}, { ...normal, app_metadata: { cep_account_type: 'development_preview' } }), false);
   assert.equal(session.isCepUser({}, { ...normal, user_metadata: { cep_account_type: 'development_preview' } }), true);
 });
+
+test('Auth refresh supports read-only requests and only writable requests persist cookies', async () => {
+  const writes = [];
+  const signedInUser = { ...user, email: 'test@example.invalid', email_confirmed_at: 'confirmed' };
+  const cookie = { name: 'test-cookie', value: 'test-value', options: { httpOnly: true } };
+  const session = load('src/features/auth/session.ts', {
+    react: { cache: fn => fn },
+    'next/headers': { cookies: async () => ({ getAll: () => [cookie], set: (...args) => writes.push(args) }) },
+    'next/navigation': {}, '@/i18n/config': {},
+    '@/lib/supabase/server': {
+      authConfig: () => ({}), isSessionCookie: () => true,
+      createUserClient: (_config, cookies) => ({
+        auth: { getUser: async () => {
+          await cookies.setAll([cookie], {});
+          return { data: { user: signedInUser }, error: null };
+        } },
+        rpc: async () => ({ data: ['wiki.edit'], error: null }),
+      }),
+    },
+  });
+  assert.equal((await session.readUserContext()).user.id, user.id);
+  assert.deepEqual(writes, []);
+  assert.equal((await session.readUserContext(true)).user.id, user.id);
+  assert.deepEqual(writes, [[cookie.name, cookie.value, cookie.options]]);
+});

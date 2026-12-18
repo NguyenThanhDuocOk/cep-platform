@@ -1,5 +1,7 @@
 # University Wiki — Quản lý nội dung
 
+Migration đã triển khai Development lúc **09:57 ngày 18/12/2026** (giờ Việt Nam). Backup mã hóa, restore, đối chiếu nguồn và hậu kiểm đều PASS. Ledger có 14 mục. REST xác nhận revision công khai giữ nguyên và Guest bị từ chối trên RPC quản lý mới. Phần triển khai dưới đây ghi lại quy trình đã thực hiện. Dùng checklist ở bước 5 để nghiệm thu nghiệp vụ.
+
 ## Luồng mới
 
 Tài khoản **Wiki Editor** có thể quản lý và xuất bản nội dung trong Admin Center. Quyền tài khoản, phân quyền toàn hệ thống và Learning tiếp tục theo cấu hình hiện tại. Backend cung cấp cờ `contentManagement` để bật giao diện mới; phiên bản trước của database vẫn dùng luồng tương thích.

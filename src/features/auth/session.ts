@@ -37,9 +37,11 @@ async function loadUserContext(writable: boolean) {
   if (!store.getAll().some(cookie => isSessionCookie(config, cookie.name))) return null;
   const client = createUserClient(config, {
     getAll: () => store.getAll(),
-    setAll: writable ? (changes) => {
+    setAll: (changes) => {
+      // The SDK may refresh the session during a read. Only writable entry points persist cookies.
+      if (!writable) return;
       for (const { name, value, options } of changes) store.set(name, value, options);
-    } : undefined,
+    },
   });
   const { data, error } = await client.auth.getUser();
   if (error || !isCepUser(config, data.user)) return null;
