@@ -1,5 +1,11 @@
 # Tiến độ CEP V0.1
 
+## Learning · ghi âm bài nói · 06/12/2026
+
+- Bài nộp Learning hỗ trợ ghi âm thật bằng `MediaRecorder`, xem lại audio trước khi gửi, upload WebM riêng tư vào Supabase Storage và gắn bản ghi với lượt nộp. Người chấm nghe lại bản ghi trong hàng chờ, học viên nghe lại trong lịch sử.
+- Storage chỉ cho học viên upload vào thư mục của chính mình. Quyền đọc giới hạn cho chủ bài và người có `learning.publish`. RPC kiểm tra đường dẫn, file tồn tại, lượt nộp và chống tự chấm.
+- Typecheck và lint PASS sau thay đổi. Build vẫn gặp lỗi môi trường hiện có `ERR_REQUIRE_ESM` khi Tailwind nạp `magic-string`. Migration `20261206120000_learning_speaking.sql` chưa áp dụng lên Development.
+
 ## Learning · tổng quan tiến độ và vòng đời bản nháp · 06/12/2026
 
 - Trang Learning có thẻ tiến độ cá nhân theo HSK, HSKK, CSCA và IELTS. Admin Learning cho phép tác giả bỏ bản nháp bằng RPC có kiểm tra chủ sở hữu, trạng thái và quyền `learning.edit`.

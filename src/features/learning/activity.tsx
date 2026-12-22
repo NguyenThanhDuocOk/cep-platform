@@ -7,13 +7,15 @@ import type { Track } from './model';
 import './learning.css';
 
 type Attempt = {
-  id: string; track: Track; lesson_key: string; attempt: number; answer: string;
+  id: string; track: Track; lesson_key: string; attempt: number; answer: string; audio_path?: string | null;
   submitted_at: string; score: number | null; feedback: string | null;
 };
 
-const attemptFields = 'id,track,lesson_key,attempt,answer,submitted_at,score,feedback';
+type RenderAttempt = Attempt & { title?: string; body?: string | null; audio_url?: string | null };
 
-async function AttemptHistory({ items, locale }: { items: Attempt[]; locale: Locale }) {
+const attemptFields = 'id,track,lesson_key,attempt,answer,audio_path,submitted_at,score,feedback';
+
+async function AttemptHistory({ items, locale }: { items: RenderAttempt[]; locale: Locale }) {
   const t = await getTranslations('study');
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
   return <div className="study-history">{items.map(item =>
@@ -21,6 +23,7 @@ async function AttemptHistory({ items, locale }: { items: Attempt[]; locale: Loc
       <summary>{item.track.toUpperCase()} · {t('attempt', { number: item.attempt })} · {date.format(new Date(item.submitted_at))}
         {' · '}{item.score === null ? t('waiting') : item.score + '/100'}</summary>
       <p className="lesson-text">{item.answer}</p>
+      {item.audio_url && <audio controls preload="metadata" src={item.audio_url} />}
       {item.feedback && <p className="lesson-text"><strong>{t('feedback')}</strong> · {item.feedback}</p>}
     </details>
   )}</div>;
@@ -39,13 +42,19 @@ export async function LessonActivity({ locale, track, lesson }: { locale: Locale
   if (progress.error || attempts.error) return <p role="alert">{t('activityUnavailable')}</p>;
   const latest = attempts.data[0];
   const completed = progress.data?.completed;
+  const renderAttempts = await Promise.all(attempts.data.map(async item => ({
+    ...item,
+    audio_url: item.audio_path
+      ? (await ctx.client.storage.from('learning').createSignedUrl(item.audio_path, 3600)).data?.signedUrl ?? null
+      : null,
+  })));
   return <section className="lesson-card">
     <h2>{t('myWork')}</h2>
     <p role="status">{completed === undefined ? t('newLesson') : t(completed ? 'done' : 'inProgress')}
       {latest && ' · ' + (latest.score === null ? t('waiting') : latest.score + '/100')}</p>
     <ActivityForm track={track} lesson={lesson} attempt={latest?.attempt ?? 0}
       completed={completed} waiting={latest?.score === null}/>
-    <AttemptHistory items={attempts.data} locale={locale}/>
+    <AttemptHistory items={renderAttempts} locale={locale}/>
   </section>;
 }
 
@@ -109,10 +118,15 @@ export async function GradingQueue() {
   const ctx = await readUserContext();
   if (!ctx?.permissions.includes('learning.publish')) return null;
   const t = await getTranslations('study');
-  type Pending = Pick<Attempt, 'id' | 'track' | 'attempt' | 'answer'> & { title: string; body: string | null };
+  type Pending = Attempt & { title: string; body: string | null };
   const { data: queue, error } = await ctx.client.rpc('learning_queue');
   if (error || !Array.isArray(queue)) return <p role="alert">{t('activityUnavailable')}</p>;
-  const data: Pending[] = queue;
+  const data: RenderAttempt[] = await Promise.all((queue as Pending[]).map(async item => ({
+    ...item,
+    audio_url: item.audio_path
+      ? (await ctx.client.storage.from('learning').createSignedUrl(item.audio_path, 3600)).data?.signedUrl ?? null
+      : null,
+  })));
   return <details className="lesson-card">
     <summary>{t('queue')}</summary>
     {!data.length && <p>{t('clear')}</p>}
@@ -123,6 +137,7 @@ export async function GradingQueue() {
       </details>
       <h4>{t('attempt', { number: item.attempt })}</h4>
       <p className="lesson-text">{item.answer}</p>
+      {item.audio_url && <audio controls preload="metadata" src={item.audio_url} />}
       <ActivityForm submission={item.id}/>
     </section>)}
   </details>;
