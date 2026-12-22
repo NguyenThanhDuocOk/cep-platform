@@ -26,7 +26,7 @@ export async function recordActivity(track: string, lesson: string, attempt: num
   if (action === 'submit' && ((!response && !audioPath) || response.length > 5000)) return false;
   const context = await readUserContext(true);
   if (!context?.permissions.includes('learning.study')) return false;
-  const { error } = audioPath
+  const result = audioPath
     ? await context.client.rpc('learning_record_audio', {
       course: track, lesson, action, expected_attempt: attempt,
       response: action === 'submit' ? response : null, recording: audioPath,
@@ -35,6 +35,13 @@ export async function recordActivity(track: string, lesson: string, attempt: num
       course: track, lesson, action, expected_attempt: attempt,
       response: action === 'submit' ? response : null,
     });
+  let error = result.error;
+  if (!error && audioPath && action === 'submit') {
+    const reward = await context.client.rpc('learning_award_audio', {
+      course: track, lesson, attempt_number: attempt + 1,
+    });
+    error = reward.error;
+  }
   if (!error) refresh();
   return !error;
 }
