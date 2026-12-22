@@ -48,3 +48,12 @@ export async function transition(locale: Locale, id: string, operation: 'submit'
   if (!error) revalidatePath('/[locale]/learning','layout');
   return !error;
 }
+
+export async function archiveDraft(id: string) {
+  if (!uuid.test(id)) return false;
+  const ctx = await readUserContext(true);
+  if (!ctx?.permissions.includes('learning.edit')) return false;
+  const { data, error } = await ctx.client.rpc('learning_archive_draft', { lesson_id: id });
+  if (!error) revalidatePath('/[locale]/admin/learning', 'page');
+  return !error && data === true;
+}

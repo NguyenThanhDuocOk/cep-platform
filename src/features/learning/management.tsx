@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { readUserContext } from '@/features/auth/session';
 import type { Locale } from '@/i18n/config';
-import { DraftForm, SubmitDraft, Review } from './editor';
+import { ArchiveDraft, DraftForm, SubmitDraft, Review } from './editor';
 import { lessonFields, mediaKinds, mediaTypes, type Lesson } from './model';
 import { mediaUrls } from './repository';
 import { GradingQueue } from './activity';
@@ -37,6 +37,7 @@ export async function LearningManagement({ locale }: { locale: Locale }) {
         {urls ? <LessonMedia urls={urls} pdf={t('pdf')}/> : <p role="alert">{t('unavailable')}</p>}
         {drafting && (uploads?.error ? <p role="alert">{t('unavailable')}</p>
           : <SubmitDraft id={lesson.id} locale={locale} existing={existing}/>)}
+        {drafting && <ArchiveDraft id={lesson.id}/>}
         {publish && !own && lesson.status==='review' && urls && <Review id={lesson.id} locale={locale}/>}
         {edit && lesson.status==='published' && <details><summary>{t('revise')}</summary><DraftForm original={lesson}/></details>}
       </article>;

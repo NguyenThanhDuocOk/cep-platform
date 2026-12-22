@@ -1,5 +1,11 @@
 # Tiến độ CEP V0.1
 
+## Learning · tổng quan tiến độ và vòng đời bản nháp · 06/12/2026
+
+- Trang Learning có thẻ tiến độ cá nhân theo HSK, HSKK, CSCA và IELTS. Admin Learning cho phép tác giả bỏ bản nháp bằng RPC có kiểm tra chủ sở hữu, trạng thái và quyền `learning.edit`.
+- Typecheck và lint PASS. Build lần này bị lỗi môi trường Node/Tailwind hiện tại với `ERR_REQUIRE_ESM` khi Tailwind nạp `magic-string`. Lỗi không phát sinh từ mã Learning. Kiểm thử migration mới chưa chạy được vì thư viện PGlite cô lập trước đó đã bị dọn khỏi thư mục tạm.
+- Migration mới `20261206110000_learning_draft_lifecycle.sql` chưa áp dụng lên Development. Sau khi được duyệt, kiểm tra thêm thao tác bỏ bản nháp và tổng quan tiến độ bằng tài khoản học viên thật.
+
 ## Learning · tiến độ, bài nộp và chấm điểm · 06/12/2026
 
 - Mục lục hiển thị tiến độ và dẫn tới bài học tiếp theo. Học viên chủ động đánh dấu đang học, hoàn thành hoặc học lại theo phiên bản, nộp câu trả lời văn bản, xem lịch sử và nộp lại sau khi được chấm. Portal hiển thị 10 lượt nộp gần nhất. Giao diện có VI/EN/ZH-CN.

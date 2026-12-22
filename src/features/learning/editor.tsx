@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { locales, type Locale } from '@/i18n/config';
-import { saveDraft, transition, uploadTicket } from './actions';
+import { archiveDraft, saveDraft, transition, uploadTicket } from './actions';
 import { mediaKinds, mediaTypes, tracks, type Media, type Lesson } from './model';
 
 export function DraftForm({ original, version }: { original?: Lesson; version?: number }) {
@@ -100,6 +100,23 @@ function sendFile(url: string, file: File, kind: Media, progress: (percent: numb
     };
     request.send(file);
   });
+}
+
+export function ArchiveDraft({ id }: { id: string }) {
+  const t = useTranslations('study');
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return <>
+    <button type="button" className="button button-outline" disabled={busy}
+      onClick={async () => {
+        if (!window.confirm(t('archiveConfirm'))) return;
+        setBusy(true); setFailed(false);
+        try { if (!await archiveDraft(id)) setFailed(true); else router.refresh(); }
+        catch { setFailed(true); } finally { setBusy(false); }
+      }}>{t('archiveDraft')}</button>
+    {failed && <p role="alert">{t('failed')}</p>}
+  </>;
 }
 
 export function Review({ id, locale }: { id: string; locale: Locale }) {

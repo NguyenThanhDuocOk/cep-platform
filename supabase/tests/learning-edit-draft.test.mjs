@@ -28,7 +28,7 @@ test('Learning draft ownership, publication, progress, private submissions and g
       create table storage.buckets(id text, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
       create table storage.objects(bucket_id text, name text);
     `);
-    for (const name of ['20261205090000_learning_lessons', '20261205100000_learning_edit_draft', '20261206090000_learning_activity']) {
+    for (const name of ['20261205090000_learning_lessons', '20261205100000_learning_edit_draft', '20261206090000_learning_activity', '20261206110000_learning_draft_lifecycle']) {
       await db.exec(readFileSync(new URL('../migrations/' + name + '.sql', import.meta.url), 'utf8'));
     }
     await actor(author, 'learning.edit');
@@ -56,6 +56,15 @@ test('Learning draft ownership, publication, progress, private submissions and g
     await db.exec('reset role');
     assert.deepEqual((await db.query('select title,status,draft_version from public.learning_lessons')).rows,
       [{ title: 'Edited', status: 'review', draft_version: 2 }]);
+    await actor(author, 'learning.edit');
+    const { rows: [discarded] } = await db.query(`
+      insert into public.learning_lessons(track,language,chapter,title,objective,source,body)
+      values ('hsk','vi','2','Discard me','Goal','CEP','Body') returning id
+    `);
+    assert.equal((await db.query('select public.learning_archive_draft($1)', [discarded.id])).rows[0].learning_archive_draft, true);
+    assert.equal((await db.query('select status from public.learning_lessons where id=$1', [discarded.id])).rows[0].status, 'archived');
+    await actor(colleague, 'learning.edit');
+    assert.equal((await db.query('select public.learning_archive_draft($1)', [discarded.id])).rows[0].learning_archive_draft, false);
     await db.exec('set role authenticated');
     const record = (key, action, attempt = 0, answer = 'Response') =>
       db.query("select public.learning_record('hsk',$1,$2,$3,$4)", [key, action, answer, attempt]);

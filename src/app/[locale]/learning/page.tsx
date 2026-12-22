@@ -6,6 +6,7 @@ import { Breadcrumb } from '@/components/layout/public-layout';
 import { LearningSection, learningTracks } from '@/features/home/learning-section';
 import { isLocale } from '@/i18n/config';
 import '@/features/home/home-editorial.css';
+import { LearningOverview } from '@/features/learning/activity';
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -26,6 +27,7 @@ export default async function LearningPage({ params }: Props) {
     <div className="editorial-container editorial-body learning-page">
       <Breadcrumb items={[{ label: 'CEP Learning' }]} />
       <LearningSection locale={locale} preview />
+      <LearningOverview locale={locale} />
       <section className="learning-programs" id="chuong-trinh" aria-labelledby="tracks-heading">
         <h2 id="tracks-heading">{t('learningTracks')}</h2>
         <div className="learning-program-grid">

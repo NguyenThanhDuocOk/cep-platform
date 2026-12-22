@@ -15,3 +15,7 @@
 .study-history p { margin-block: .6rem; }
 .lesson-card progress { width: 100%; accent-color: var(--primary); }
 .lesson-editor .button { max-width: 100%; white-space: normal; }
+.learning-progress-overview { margin-block: 2rem; }
+.learning-progress-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+.learning-progress-grid .lesson-card { display: grid; gap: .5rem; text-decoration: none; }
+@media (max-width: 700px) { .learning-progress-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -85,6 +85,26 @@ export async function RecentWork({ locale }: { locale: Locale }) {
   </section>;
 }
 
+export async function LearningOverview({ locale }: { locale: Locale }) {
+  const ctx = await readUserContext();
+  if (!ctx?.permissions.includes('learning.study')) return null;
+  const t = await getTranslations('study');
+  const { data, error } = await ctx.client.from('learning_progress').select('track,completed');
+  if (error) return <p role="alert">{t('activityUnavailable')}</p>;
+  return <section className="learning-progress-overview" aria-labelledby="learning-progress-title">
+    <h2 id="learning-progress-title">{t('overview')}</h2>
+    <div className="learning-progress-grid">
+      {(['hsk','hskk','csca','ielts'] as const).map(track => {
+        const rows = data.filter(row => row.track === track);
+        const done = rows.filter(row => row.completed).length;
+        return <Link className="lesson-card" key={track} href={localPath(locale, '/learning/' + track)}>
+          <strong>{track.toUpperCase()}</strong><span>{t('progress', { done, total: Math.max(rows.length, 1) })}</span>
+        </Link>;
+      })}
+    </div>
+  </section>;
+}
+
 export async function GradingQueue() {
   const ctx = await readUserContext();
   if (!ctx?.permissions.includes('learning.publish')) return null;
