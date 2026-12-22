@@ -114,6 +114,18 @@ export async function LearningOverview({ locale }: { locale: Locale }) {
   </section>;
 }
 
+export async function LearnerStats() {
+  const ctx = await readUserContext();
+  if (!ctx?.permissions.includes('learning.study')) return null;
+  const t = await getTranslations('study');
+  const { data, error } = await ctx.client.from('learning_learner_stats').select('xp,streak_days').maybeSingle();
+  if (error) return null;
+  return <div className="learner-stats" aria-label={t('stats')}>
+    <span><strong>{data?.xp ?? 0}</strong> {t('xp')}</span>
+    <span><strong>{data?.streak_days ?? 0}</strong> {t('dayStreak')}</span>
+  </div>;
+}
+
 export async function GradingQueue() {
   const ctx = await readUserContext();
   if (!ctx?.permissions.includes('learning.publish')) return null;

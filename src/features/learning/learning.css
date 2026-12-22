@@ -18,6 +18,8 @@
 .study-recording { display: grid; gap: .6rem; }
 .study-recording audio { max-width: 100%; }
 .learning-progress-overview { margin-block: 2rem; }
+.learner-stats { display: flex; flex-wrap: wrap; gap: 1rem; margin-block: 1.5rem; }
+.learner-stats span { background: var(--surface); border: 1px solid var(--border); border-radius: .6rem; padding: .7rem 1rem; }
 .learning-progress-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
 .learning-progress-grid .lesson-card { display: grid; gap: .5rem; text-decoration: none; }
 @media (max-width: 700px) { .learning-progress-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

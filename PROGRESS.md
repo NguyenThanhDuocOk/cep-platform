@@ -1,5 +1,10 @@
 # Tiến độ CEP V0.1
 
+## Learning · XP và chuỗi ngày học · 06/12/2026
+
+- Tham khảo mô hình Duolingo về bài ngắn, tiến độ trực quan và động lực học. CEP Learning có XP, chuỗi ngày học và thẻ thống kê theo tài khoản. Hoàn thành bài nhận 10 XP, nộp bài nhận 5 XP. Hoàn thành lặp lại cùng bài trong ngày không cộng trùng XP.
+- Migration `20261206130000_learning_rewards.sql` tạo thống kê riêng theo học viên và cập nhật streak theo ngày máy chủ. Typecheck, lint và kiểm tra diff PASS. Chưa áp dụng migration lên Development.
+
 ## Learning · ghi âm bài nói · 06/12/2026
 
 - Bài nộp Learning hỗ trợ ghi âm thật bằng `MediaRecorder`, xem lại audio trước khi gửi, upload WebM riêng tư vào Supabase Storage và gắn bản ghi với lượt nộp. Người chấm nghe lại bản ghi trong hàng chờ, học viên nghe lại trong lịch sử.
